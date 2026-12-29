@@ -45,7 +45,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,7 +59,6 @@ import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import org.jetbrains.compose.resources.stringResource
@@ -82,7 +81,9 @@ import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.asPaddingValues
@@ -143,7 +144,7 @@ fun AppIcon(
     Box(
         modifier = modifier
             .requiredSize(40.dp)
-            .clip(RoundedCornerShape(10.dp)),
+            .squircleClip(10.dp),
         contentAlignment = androidx.compose.ui.Alignment.Center
     ) {
         if (icon != null) {
@@ -175,9 +176,15 @@ fun AppsScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val searchListState = rememberLazyListState()
+    val queryState = rememberTextFieldState()
     LoadVisibleAppIcons(if (searching) searchListState else listState, apps.masterAppList, viewModel::loadIcons)
     LaunchedEffect(LocalLocale.current) { viewModel.load(force = apps.hasLoadedApps) }
-    LaunchedEffect(searching) { if (!searching) viewModel.updateSearch("") }
+    LaunchedEffect(viewModel, queryState, searchListState) {
+        snapshotFlow { queryState.text.toString() }.collect { query ->
+            viewModel.updateSearch(query)
+            searchListState.requestScrollToItem(0)
+        }
+    }
     val commitOnLeave = rememberCommitOnLeave(viewModel::requestPolicyFlush)
     val leave: () -> Unit = { commitOnLeave { onBack?.invoke() } }
     PlatformBackHandler(enabled = onBack != null && !searching &&
@@ -349,6 +356,7 @@ fun AppsScreen(
             val searchResultTopPadding = 12.dp
             GlassSearchOverlay(
                 expanded = searching,
+                queryState = queryState,
                 onDismissRequest = { searching = false },
                 scrollMaterialThreshold = GlassSearchOverlayDefaults.VerticalPadding + searchResultTopPadding,
                 label = stringResource(Res.string.search),
@@ -359,7 +367,6 @@ fun AppsScreen(
                 scrollOffset = { if (searchListState.firstVisibleItemIndex > 0) Float.MAX_VALUE
                     else searchListState.firstVisibleItemScrollOffset.toFloat() },
             ) { query ->
-                LaunchedEffect(query) { viewModel.updateSearch(query); searchListState.scrollToItem(0) }
                 val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
                     GlassSearchOverlayDefaults.BarHeight + GlassSearchOverlayDefaults.VerticalPadding * 2 +
                     searchResultTopPadding
@@ -415,11 +422,11 @@ private fun AppItem(
                         modifier = Modifier.padding(end = 12.dp)
                     )
                 }
-                top.yukonga.miuix.kmp.basic.Checkbox(
+                Checkbox(
                     modifier = Modifier.padding(end = 12.dp),
-                    state = androidx.compose.ui.state.ToggleableState(isProxied),
+                    checked = isProxied,
                     enabled = enabled,
-                    onClick = onClick.takeIf { enabled }
+                    onCheckedChange = { onClick() },
                 )
             }
         ) {

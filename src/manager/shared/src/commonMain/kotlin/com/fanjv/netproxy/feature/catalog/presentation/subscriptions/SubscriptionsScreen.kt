@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -111,7 +114,6 @@ fun SubscriptionsScreen(
     var targetId by rememberSaveable { mutableStateOf("") }
     val locals = state.groups.filter { it.type == "local" }
     var pendingImport by remember { mutableStateOf<Boolean?>(null) }
-    var link by remember { mutableStateOf("") }
 
     fun startImport(singleLink: Boolean, group: CatalogGroupSummary? = locals.singleOrNull()) {
         showAddActions = false
@@ -276,19 +278,19 @@ fun SubscriptionsScreen(
         }
     }
     if (createGroup) {
-        var name by remember { mutableStateOf("") }
+        val name = rememberTextFieldState()
         OverlayDialog(show = true, title = stringResource(Res.string.local_group_create),
             onDismissRequest = { createGroup = false }) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlassTextField(value = name, onValueChange = { name = it }, singleLine = true,
+                GlassTextField(state = name, lineLimits = TextFieldLineLimits.SingleLine,
                     colors = dialogTextFieldColors(), label = stringResource(Res.string.policy_group_name),
                     modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     AppDialogButton(stringResource(Res.string.common_cancel), modifier = Modifier.weight(1f),
                         onClick = { createGroup = false })
                     AppDialogButton(stringResource(Res.string.common_add), modifier = Modifier.weight(1f),
-                        enabled = name.isNotBlank() && state.operation.isEmpty(), role = DialogActionRole.Primary,
-                        onClick = { viewModel.createLocal(name); createGroup = false })
+                        enabled = name.text.isNotBlank() && state.operation.isEmpty(), role = DialogActionRole.Primary,
+                        onClick = { viewModel.createLocal(name.text.toString()); createGroup = false })
                 }
             }
         }
@@ -296,29 +298,28 @@ fun SubscriptionsScreen(
     OverlayDialog(
         show = addNode,
         title = stringResource(Res.string.node_add_single),
-        onDismissRequest = { addNode = false; link = "" },
+        onDismissRequest = { addNode = false },
     ) {
+        val link = remember { TextFieldState() }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             GlassTextField(
                 colors = dialogTextFieldColors(),
-                value = link,
-                onValueChange = { link = it },
+                state = link,
                 label = stringResource(Res.string.node_link_label),
                 modifier = Modifier.fillMaxWidth(),
-                minLines = 3,
-                maxLines = 6,
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 6),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AppDialogButton(
                     text = stringResource(Res.string.common_cancel),
-                    onClick = { addNode = false; link = "" },
+                    onClick = { addNode = false },
                     modifier = Modifier.weight(1f),
                 )
                 AppDialogButton(
                     text = stringResource(Res.string.common_add),
-                    enabled = link.isNotBlank() && nodeState.operation.isEmpty(),
+                    enabled = link.text.isNotBlank() && nodeState.operation.isEmpty(),
                     role = DialogActionRole.Primary,
-                    onClick = { nodes.addNode(targetId, link); addNode = false; link = "" },
+                    onClick = { nodes.addNode(targetId, link.text.toString()); addNode = false },
                     modifier = Modifier.weight(1f),
                 )
             }

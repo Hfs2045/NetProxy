@@ -2,7 +2,6 @@ package com.fanjv.netproxy.core.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.tappableElement
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -23,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -34,7 +31,6 @@ import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.NavigationItem
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextFieldColors
@@ -115,23 +111,6 @@ fun AppBarButton(onClick: () -> Unit, enabled: Boolean = true, content: @Composa
 }
 
 @Composable
-fun ManagerNavigationBar(items: List<NavigationItem>, selected: Int, onSelect: (Int) -> Unit,
-    backdrop: LayerBackdrop?, modifier: Modifier) {
-    val scene = glassBackdrop(backdrop)
-    BoxWithConstraints(
-        modifier.fillMaxWidth().padding(top = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        GlassNavigationBar(
-            items.map { GlassNavigationItem(it.icon, it.label, it.label) }, selected, onSelect,
-            backdrop = scene,
-            modifier = Modifier.padding(horizontal = if (maxWidth < 360.dp) 16.dp else 24.dp)
-                .widthIn(max = 410.dp),
-        )
-    }
-}
-
-@Composable
 fun AppTopAppBar(
     title: String, modifier: Modifier = Modifier, compact: Boolean = false,
     subtitle: String = "", scrollBehavior: ScrollBehavior? = null,
@@ -140,7 +119,7 @@ fun AppTopAppBar(
     isContentScrolled: () -> Boolean = { false },
     titleAlpha: () -> Float = { 1f },
 ) {
-    val backdrop = LocalBarBackdrop.current
+    val backdrop = glassBackdrop(LocalBarBackdrop.current)
     val primaryTitleAlpha = LocalPrimaryTitleAlpha.current
     val expandable = !compact && LocalManagerWindow.current == ManagerWindow.Compact
     val state = scrollBehavior?.state
@@ -152,10 +131,10 @@ fun AppTopAppBar(
     GlassTopAppBar(
         title = title, isContentScrolled = scrolled, modifier = modifier,
         expandable = expandable,
-        backdrop = glassBackdrop(backdrop),
+        backdrop = backdrop,
         largeTitle = if (expandable) title else "",
         subtitle = subtitle, scrollBehavior = scrollBehavior, titleAlpha = { titleAlpha() * primaryTitleAlpha() },
-        progressiveBlur = glassBackdrop(backdrop) != null,
+        progressiveBlur = backdrop != null,
         navigationIcon = { if (chrome == null) navigationIcon() else Box(chrome.buttons()) { navigationIcon() } },
         actions = {
             Row(Modifier.windowControls(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
@@ -218,7 +197,7 @@ fun AppSheetMoreMenu(entry: DropdownEntry, description: String) {
             GlassIconDropdownMenu(
                 show = expanded.value, onDismissRequest = { expanded.value = false }, anchor = anchor,
                 anchorContent = { Icon(icon, null, tint = colorScheme.onSurface) },
-                entries = listOf(entry), backdrop = backdrop,
+                entry = entry, backdrop = backdrop,
             )
         }
     }
@@ -251,6 +230,6 @@ fun ManagerMenu(
     }
 }
 
-private fun glassBackdrop(backdrop: LayerBackdrop?): LayerBackdrop? = backdrop?.takeIf { platformSupportsGlassBlur() }
+internal fun glassBackdrop(backdrop: LayerBackdrop?): LayerBackdrop? = backdrop?.takeIf { platformSupportsGlassBlur() }
 
 internal expect fun platformSupportsGlassBlur(): Boolean

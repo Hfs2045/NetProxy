@@ -1,16 +1,13 @@
 package com.fanjv.netproxy.feature.theme.presentation
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -31,7 +28,7 @@ import com.fanjv.netproxy.core.ui.component.ManagerPageFrame
 import com.fanjv.netproxy.core.ui.component.ManagerReadablePane
 import com.fanjv.netproxy.core.ui.component.ManagerWindow
 import com.fanjv.netproxy.core.ui.component.ManagerWindowLayout
-import com.fanjv.netproxy.core.ui.component.contentCardRim
+import com.fanjv.netproxy.core.ui.component.contentCardBorder
 import com.fanjv.netproxy.core.ui.component.managerRailExpanded
 import com.fanjv.netproxy.feature.dashboard.presentation.CatalogDashboardContent
 import com.fanjv.netproxy.feature.dashboard.presentation.CatalogDashboardUiState
@@ -44,6 +41,7 @@ import com.fanjv.netproxy.shared.resources.Res
 import com.fanjv.netproxy.shared.resources.dashboard_preview
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 private val previewDashboard = CatalogDashboardUiState(
     connection = HostAvailability(ApiConnectionState.READY, deviceIpv4 = "192.0.2.10"),
@@ -62,7 +60,7 @@ internal fun ThemePreviewCard() {
     if (viewport.width <= 0 || viewport.height <= 0) return
     val compact = LocalManagerWindow.current == ManagerWindow.Compact
     val expanded = managerRailExpanded()
-    val frame = RoundedCornerShape(18.dp)
+    val radius = 18.dp
     val label = stringResource(Res.string.dashboard_preview)
     val destinations = mainDestinations(moduleAvailable = true)
     val pager = rememberManagerPager(destinations)
@@ -75,8 +73,8 @@ internal fun ThemePreviewCard() {
         Box(
             Modifier.widthIn(max = if (compact) 164.dp else 640.dp)
                 .previewViewport(viewport.width, viewport.height)
-                .clip(frame)
-                .border(2.dp, contentCardRim(), frame)
+                .contentCardBorder(radius, width = 2.dp)
+                .squircleClip(radius)
                 .clearAndSetSemantics {
                     role = Role.Image
                     contentDescription = label

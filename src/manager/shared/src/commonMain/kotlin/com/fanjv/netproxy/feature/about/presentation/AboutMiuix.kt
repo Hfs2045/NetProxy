@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -69,7 +69,9 @@ import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -166,6 +168,8 @@ private fun AboutContent(
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
     val appIcon = aboutArtwork()
+    val iconShape = rememberSquircleShape(remember { GlassShape(24.dp) })
+    val cardShape = rememberSquircleShape(remember { GlassShape(CardDefaults.CornerRadius) })
     val backdrop = rememberLayerBackdrop()
     val darkTheme = isInDarkTheme()
     val effectSupported = remember { aboutEffectSupported() }
@@ -211,7 +215,7 @@ private fun AboutContent(
                         .graphicsLayer {
                             val progress = ((scrollProgress() - 0.35f) / 0.15f).coerceIn(0f, 1f)
                             clip = true
-                            shape = RoundedCornerShape(24.dp)
+                            shape = iconShape
                             alpha = 1f - progress
                             scaleX = 1f - progress * 0.05f
                             scaleY = 1f - progress * 0.05f
@@ -237,7 +241,7 @@ private fun AboutContent(
                             if (effectSupported) {
                                 Modifier.textureBlur(
                                     backdrop = backdrop,
-                                    shape = RoundedCornerShape(0.dp),
+                                    shape = RectangleShape,
                                     blurRadius = 150f,
                                     colors = BlurColors(blendColors = logoBlendColors),
                                     contentBlendMode = BlendMode.DstIn,
@@ -302,7 +306,7 @@ private fun AboutContent(
                                     if (effectSupported) {
                                         Modifier.textureBlur(
                                             backdrop = backdrop,
-                                            shape = RoundedCornerShape(16.dp),
+                                            shape = cardShape,
                                             blurRadius = 60f,
                                             colors = BlurColors(blendColors = cardBlendColors),
                                             enabled = true,

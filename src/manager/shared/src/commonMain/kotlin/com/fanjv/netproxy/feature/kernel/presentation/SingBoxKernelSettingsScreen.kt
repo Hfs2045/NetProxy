@@ -28,8 +28,7 @@ import com.fanjv.netproxy.core.ui.component.BackIconButton
 import com.fanjv.netproxy.core.ui.component.BlurredBar
 import com.fanjv.netproxy.core.ui.component.CardItem
 import com.fanjv.netproxy.core.ui.component.ContentStatus
-import com.fanjv.netproxy.core.ui.component.TopBarMenuAction
-import com.fanjv.netproxy.core.ui.component.TopBarMoreMenu
+import com.fanjv.netproxy.core.ui.component.ManagerMenu
 import com.fanjv.netproxy.core.ui.component.groupedCardSection
 import com.fanjv.netproxy.core.ui.component.firstSectionTitleTopPadding
 import com.fanjv.netproxy.core.ui.component.rememberAppSnackbarHostState
@@ -38,6 +37,8 @@ import com.fanjv.netproxy.core.ui.component.rememberBlurBackdrop
 import com.fanjv.netproxy.navigation.LocalNavigator
 import com.fanjv.netproxy.navigation.Route
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -72,26 +73,26 @@ fun SingBoxKernelSettingsScreen(
     val checkSuccess = stringResource(Res.string.singbox_check_success)
     val checkFailed = stringResource(Res.string.singbox_check_failed)
 
-    TopBarMoreMenu(
-        actions = listOf(
-                                TopBarMenuAction(
-                                    text = stringResource(Res.string.restart_core),
-                                    enabled = state.documents.isNotEmpty(),
-                                    onClick = viewModel::restartService,
-                                ),
-                                TopBarMenuAction(
-                                    text = stringResource(Res.string.singbox_check_all),
-                                    enabled = state.documents.isNotEmpty(),
-                                    onClick = {
-                                        viewModel.checkConfig { success ->
-                                            coroutineScope.launch {
-                                                snackbarHostState.notifyUser(if (success) checkSuccess else checkFailed, isError = !success)
-                                            }
-                                        }
-                                    },
-                                ),
-        ),
-        contentDescription = stringResource(Res.string.more_actions),
+    ManagerMenu(
+        entries = listOf(DropdownEntry(listOf(
+            DropdownItem(
+                text = stringResource(Res.string.restart_core),
+                enabled = state.documents.isNotEmpty(),
+                onClick = viewModel::restartService,
+            ),
+            DropdownItem(
+                text = stringResource(Res.string.singbox_check_all),
+                enabled = state.documents.isNotEmpty(),
+                onClick = {
+                    viewModel.checkConfig { success ->
+                        coroutineScope.launch {
+                            snackbarHostState.notifyUser(if (success) checkSuccess else checkFailed, isError = !success)
+                        }
+                    }
+                },
+            ),
+        ))),
+        description = stringResource(Res.string.more_actions),
     ) { moreButton ->
     Scaffold(
         snackbarHost = { AppSnackbarHost(snackbarHostState) },

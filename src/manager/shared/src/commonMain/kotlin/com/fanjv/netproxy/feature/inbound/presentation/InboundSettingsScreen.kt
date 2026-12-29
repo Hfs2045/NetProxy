@@ -102,14 +102,14 @@ fun InboundSettingsScreen(
         onPauseOrDispose {}
     }
 
-    TopBarMoreMenu(
-        contentDescription = stringResource(Res.string.more_actions),
-        actions = listOfNotNull(
-            TopBarMenuAction(stringResource(Res.string.restart_core), enabled = state.editable, onClick = viewModel::restart),
-            if (tunOnly) null else TopBarMenuAction(stringResource(Res.string.ebpf_diagnostics), enabled = state.hasConfiguration && !state.isDiagnosing, onClick = viewModel::diagnose),
-            TopBarMenuAction(stringResource(Res.string.inbound_full_json), enabled = state.editable,
+    ManagerMenu(
+        description = stringResource(Res.string.more_actions),
+        entries = listOf(DropdownEntry(listOfNotNull(
+            DropdownItem(stringResource(Res.string.restart_core), enabled = state.editable, onClick = viewModel::restart),
+            if (tunOnly) null else DropdownItem(stringResource(Res.string.ebpf_diagnostics), enabled = state.hasConfiguration && !state.isDiagnosing, onClick = viewModel::diagnose),
+            DropdownItem(stringResource(Res.string.inbound_full_json), enabled = state.editable,
                 onClick = { commitAction { navigator.push(Route.JsonEdit("inbound")) } })
-        ),
+        ))),
     ) { moreButton ->
     Scaffold(
         topBar = {

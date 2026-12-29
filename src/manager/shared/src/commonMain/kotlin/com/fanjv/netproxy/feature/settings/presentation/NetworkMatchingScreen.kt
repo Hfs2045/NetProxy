@@ -8,6 +8,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -204,7 +208,8 @@ private fun ColumnScope.AddWifiNames(
     onDismiss: () -> Unit,
     onSave: (List<String>) -> Unit,
 ) {
-    var query by remember { mutableStateOf("") }
+    val search = rememberTextFieldState()
+    val query = search.text.toString()
     val listState = rememberLazyListState()
     var selected by remember { mutableStateOf(emptySet<String>()) }
     var candidates by remember { mutableStateOf<Result<List<String>>?>(null) }
@@ -233,15 +238,14 @@ private fun ColumnScope.AddWifiNames(
     }
 
     GlassTextField(
-        value = query,
-        onValueChange = { query = it },
+        state = search,
         label = stringResource(Res.string.wifi_search),
         colors = dialogTextFieldColors(),
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
         trailingIcon = if (query.isEmpty()) null else {
             {
-                IconButton(onClick = { query = "" }) {
+                IconButton(onClick = { search.clearText() }) {
                     Icon(MiuixIcons.Symbol.Close1.toImageVector(), stringResource(Res.string.wifi_search_clear))
                 }
             }
@@ -310,14 +314,14 @@ private fun EditWifiName(
     onDismiss: () -> Unit,
     onSave: (List<String>) -> Unit,
 ) {
-    var name by remember(original) { mutableStateOf(original) }
+    val input = remember(original) { TextFieldState(original) }
+    val name = input.text.toString()
     val invalid = name.isNotEmpty() && !validWifiName(name)
     GlassTextField(
-        value = name,
-        onValueChange = { name = it },
+        state = input,
         label = stringResource(Res.string.wifi_name),
         colors = dialogTextFieldColors(invalid),
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
     )

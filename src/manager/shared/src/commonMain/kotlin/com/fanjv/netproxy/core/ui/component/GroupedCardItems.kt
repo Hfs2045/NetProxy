@@ -10,7 +10,9 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -25,51 +27,19 @@ class CardItem(
 )
 
 @Composable
-private fun CardSegment(
-    isFirst: Boolean,
-    isLast: Boolean,
-    modifier: Modifier = Modifier,
-    color: Color = MiuixTheme.colorScheme.surfaceContainer,
-    contentColor: Color = MiuixTheme.colorScheme.onSurfaceContainer,
-    cornerRadius: Dp = 16.dp,
-    outerHorizontalPadding: Dp = 0.dp,
-    outerTopPadding: Dp = 0.dp,
-    outerBottomPadding: Dp = 0.dp,
-    insidePadding: PaddingValues = PaddingValues(0.dp),
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val radius = cornerRadius + 4.dp
-    val topCornerRadius = if (isFirst) radius else 0.dp
-    val bottomCornerRadius = if (isLast) radius else 0.dp
-    val rim = Modifier.contentCardSegmentRim(radius, isFirst, isLast, contentCardRim())
-    val background = if (topCornerRadius == 0.dp && bottomCornerRadius == 0.dp) {
-        Modifier.background(color)
-    } else {
-        Modifier.squircleSurface(
-            color,
-            topCornerRadius,
-            topCornerRadius,
-            bottomCornerRadius,
-            bottomCornerRadius,
-        )
+private fun Modifier.segmentSurface(first: Boolean, last: Boolean): Modifier {
+    val fill = MiuixTheme.colorScheme.surfaceContainer
+    val radius = contentCardRadius()
+    val top = if (first) radius else 0.dp
+    val bottom = if (last) radius else 0.dp
+    val border = contentCardBorder(radius, first = first, last = last)
+    // 仅对不透明底色补齐缩放时可能出现的像素缝隙。
+    val surface = if (last || fill.alpha != 1f) border else border.drawBehind {
+        if (size.height <= 0f) return@drawBehind
+        val y = (size.height - 2f).coerceAtLeast(0f)
+        drawRect(fill, Offset(0f, y), Size(size.width, size.height - y + 2f))
     }
-
-    CompositionLocalProvider(LocalContentColor provides contentColor) {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(
-                    start = outerHorizontalPadding,
-                    end = outerHorizontalPadding,
-                    top = outerTopPadding,
-                    bottom = outerBottomPadding,
-                )
-                .then(rim)
-                .then(background)
-                .padding(insidePadding),
-            content = content,
-        )
-    }
+    return if (first || last) surface.squircleSurface(fill, top, top, bottom, bottom) else surface.background(fill)
 }
 
 fun LazyListScope.groupedCardItems(
@@ -84,16 +54,21 @@ fun LazyListScope.groupedCardItems(
     val lastIndex = items.lastIndex
 
     items.forEachIndexed { index, cardItem ->
-        item(key = "$keyPrefix:${cardItem.key}") {
-            CardSegment(
-                isFirst = index == 0,
-                isLast = index == lastIndex,
-                outerHorizontalPadding = outerHorizontalPadding,
-                outerTopPadding = if (index == 0) outerTopPadding else 0.dp,
-                outerBottomPadding = if (index == lastIndex) outerBottomPadding else 0.dp,
-                insidePadding = insidePadding,
-                content = cardItem.content,
-            )
+        item(key = "$keyPrefix:${cardItem.key}", contentType = "card_segment") {
+            CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceContainer) {
+                Column(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(
+                            start = outerHorizontalPadding,
+                            end = outerHorizontalPadding,
+                            top = if (index == 0) outerTopPadding else 0.dp,
+                            bottom = if (index == lastIndex) outerBottomPadding else 0.dp,
+                        )
+                        .segmentSurface(index == 0, index == lastIndex)
+                        .padding(insidePadding),
+                    content = cardItem.content,
+                )
+            }
         }
     }
 }
@@ -107,7 +82,7 @@ fun LazyListScope.groupedCardSection(
     titleTopPadding: Dp = 20.dp,
     outerBottomPadding: Dp = 0.dp,
 ) {
-    item(key = "$keyPrefix:title") {
+    item(key = "$keyPrefix:title", contentType = "section_title") {
         SmallTitle(
             text = title(),
             insideMargin = PaddingValues(

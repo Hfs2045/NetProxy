@@ -3,8 +3,9 @@ package com.fanjv.netproxy.core.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import com.fanjv.netproxy.shared.resources.*
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.TextStyles
@@ -28,13 +29,16 @@ fun NetProxyTheme(
     textStyles: TextStyles = MiuixTheme.textStyles,
     content: @Composable () -> Unit,
 ) {
-    val controller = MiuixThemeController(
-        if (miuixMonet) ColorSchemeMode.MonetSystem else ColorSchemeMode.System,
-        keyColor = if (keyColor == 0) null else Color(keyColor),
-        isDark = isSystemInDarkTheme(),
-        paletteStyle = paletteStyle,
-        colorSpec = colorSpec,
-    )
+    val dark = isSystemInDarkTheme()
+    val controller = remember(miuixMonet, keyColor, dark, paletteStyle, colorSpec) {
+        MiuixThemeController(
+            if (miuixMonet) ColorSchemeMode.MonetSystem else ColorSchemeMode.System,
+            keyColor = if (keyColor == 0) null else Color(keyColor),
+            isDark = dark,
+            paletteStyle = paletteStyle,
+            colorSpec = colorSpec,
+        )
+    }
 
     MiuixTheme(controller = controller, textStyles = textStyles, content = content)
 }
@@ -44,20 +48,21 @@ fun NetProxyTheme(
 fun isInDarkTheme(): Boolean = isSystemInDarkTheme()
 
 /** 主题设置中可选的预设关键色。 */
-val keyColorOptions = listOf(
-    Color(0xFFF44336).toArgb(),
-    Color(0xFFE91E63).toArgb(),
-    Color(0xFF9C27B0).toArgb(),
-    Color(0xFF673AB7).toArgb(),
-    Color(0xFF3F51B5).toArgb(),
-    Color(0xFF2196F3).toArgb(),
-    Color(0xFF00BCD4).toArgb(),
-    Color(0xFF009688).toArgb(),
-    Color(0xFF4FAF50).toArgb(),
-    Color(0xFFFFEB3B).toArgb(),
-    Color(0xFFFFC107).toArgb(),
-    Color(0xFFFF9800).toArgb(),
-    Color(0xFF795548).toArgb(),
-    Color(0xFF607D8F).toArgb(),
-    Color(0xFFFF9CA8).toArgb(),
+internal val keyColorOptions = mapOf(
+    0 to Res.string.settings_key_color_default,
+    0xFFF44336.toInt() to Res.string.color_red,
+    0xFFE91E63.toInt() to Res.string.color_pink,
+    0xFF9C27B0.toInt() to Res.string.color_purple,
+    0xFF673AB7.toInt() to Res.string.color_deep_purple,
+    0xFF3F51B5.toInt() to Res.string.color_indigo,
+    0xFF2196F3.toInt() to Res.string.color_blue,
+    AppThemeDefaults.keyColor to Res.string.color_cyan,
+    0xFF009688.toInt() to Res.string.color_teal,
+    0xFF4FAF50.toInt() to Res.string.color_green,
+    0xFFFFEB3B.toInt() to Res.string.color_yellow,
+    0xFFFFC107.toInt() to Res.string.color_amber,
+    0xFFFF9800.toInt() to Res.string.color_orange,
+    0xFF795548.toInt() to Res.string.color_brown,
+    0xFF607D8F.toInt() to Res.string.color_blue_grey,
+    0xFFFF9CA8.toInt() to Res.string.color_sakura,
 )

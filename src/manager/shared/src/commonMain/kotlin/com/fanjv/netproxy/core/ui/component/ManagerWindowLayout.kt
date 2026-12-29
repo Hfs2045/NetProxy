@@ -75,6 +75,12 @@ fun managerWindow(): ManagerWindow {
 }
 
 @Composable
+internal fun List<AppDestination>.glassNavigationItems() = map { destination ->
+    val label = stringResource(destination.labelRes)
+    remember(destination, label) { GlassNavigationItem(destination.icon, label, label) }
+}
+
+@Composable
 fun ManagerWindowLayout(
     destinations: List<AppDestination>,
     pager: MainPagerState,
@@ -110,10 +116,7 @@ fun ManagerWindowLayout(
         }
         if (wide) key(destinations) {
             GlassNavigationRail(
-                items = destinations.map {
-                    val label = stringResource(it.labelRes)
-                    GlassNavigationItem(it.icon, label, label)
-                },
+                items = destinations.glassNavigationItems(),
                 selectedIndex = if (onDetail) -1 else pager.selectedPage,
                 onSelect = { index ->
                     navigator.returnToMain {

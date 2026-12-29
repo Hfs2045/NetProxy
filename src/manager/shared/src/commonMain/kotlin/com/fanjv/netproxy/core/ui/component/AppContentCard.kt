@@ -1,14 +1,12 @@
 package com.fanjv.netproxy.core.ui.component
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.compositeOver
@@ -18,8 +16,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
+
+internal fun contentCardRadius(base: Dp = CardDefaults.CornerRadius) = base + 4.dp
 
 @Composable
 fun AppContentCard(
@@ -31,16 +33,12 @@ fun AppContentCard(
     onLongPress: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val radius = cornerRadius + 4.dp
+    val radius = contentCardRadius(cornerRadius)
     val surface = colorScheme.surfaceContainer
     val fill = if (selected) colorScheme.primary.copy(alpha = 0.14f).compositeOver(surface) else surface
     val rim = if (selected) colorScheme.primary.copy(alpha = 0.55f) else contentCardRim()
     Card(
-        modifier = modifier.onSecondaryClick(onLongPress).border(
-            width = 0.5.dp,
-            color = rim,
-            shape = RoundedCornerShape(radius),
-        ),
+        modifier = modifier.onSecondaryClick(onLongPress).contentCardBorder(radius, rim),
         cornerRadius = radius,
         insideMargin = insideMargin,
         colors = CardDefaults.defaultColors(color = fill),
@@ -53,30 +51,43 @@ fun AppContentCard(
 }
 
 @Composable
-fun contentCardRim(): Color = colorScheme.onSurface.copy(alpha = 0.09f)
+private fun contentCardRim(): Color = colorScheme.onSurface.copy(alpha = 0.09f)
 
-fun Modifier.contentCardSegmentRim(radius: Dp, first: Boolean, last: Boolean, color: Color): Modifier =
-    drawWithCache {
-        val width = 0.5.dp.toPx()
-        val inset = width / 2
-        val corner = CornerRadius((radius.toPx() - inset).coerceAtLeast(0f))
+// Card 在传入的 modifier 之后绘制不透明背景，描边必须在内容绘制后叠加。
+@Composable
+internal fun Modifier.contentCardBorder(
+    radius: Dp,
+    color: Color = contentCardRim(),
+    width: Dp = 0.5.dp,
+    first: Boolean = true,
+    last: Boolean = true,
+): Modifier {
+    val smooth = isSquircleEnabled()
+    return drawWithCache {
+        val px = width.toPx()
+        if (!first && !last) {
+            val side = Size(px, size.height)
+            return@drawWithCache onDrawWithContent {
+                drawContent()
+                drawRect(color, size = side)
+                drawRect(color, Offset(size.width - px, 0f), side)
+            }
+        }
+        // 分组相邻的边移到裁剪区外，不产生分隔线。
+        val inset = px / 2
+        val y = if (first) inset else -px
+        val end = if (last) size.height - inset else size.height + px
+        val corner = (radius.toPx() - inset).coerceAtLeast(0f)
+        val top = if (first) corner else 0f
+        val bottom = if (last) corner else 0f
+        val stroke = Stroke(px)
         val path = Path().apply {
-            addRoundRect(RoundRect(
-                left = inset,
-                top = if (first) inset else -width,
-                right = size.width - inset,
-                bottom = if (last) size.height - inset else size.height + width,
-                topLeftCornerRadius = if (first) corner else CornerRadius.Zero,
-                topRightCornerRadius = if (first) corner else CornerRadius.Zero,
-                bottomLeftCornerRadius = if (last) corner else CornerRadius.Zero,
-                bottomRightCornerRadius = if (last) corner else CornerRadius.Zero,
-            ))
+            addSquircleRect(size.width - px, end - y, top, top, bottom, bottom, squircleEnabled = smooth)
+            translate(Offset(inset, y))
         }
         onDrawWithContent {
             drawContent()
-            // Open edges only draw the sides, so consecutive lazy rows have no divider.
-            if (size.width > width && size.height > width) {
-                clipRect { drawPath(path, color, style = Stroke(width)) }
-            }
+            clipRect { drawPath(path, color, style = stroke) }
         }
     }
+}
