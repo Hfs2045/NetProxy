@@ -40,8 +40,9 @@ internal class Tailnet(private val config: NativeRules) {
             val rules = config.rules.toMutableList()
             if (enable) {
                 // 保留前置 DNS 劫持和直连模式，避免已发布的私网路由被通用规则截走。
-                val offset = rules.indexOfFirst { it.jsonObject["action"] == JsonPrimitive("hijack-dns") } + 1
-                rules.add(offset, traffic)
+                val afterDns = rules.indexOfFirst { it.jsonObject["action"] == JsonPrimitive("hijack-dns") } + 1
+                val afterDirect = if (rules.firstOrNull()?.jsonObject?.get("clash_mode") == JsonPrimitive("Direct")) 1 else 0
+                rules.add(maxOf(afterDns, afterDirect), traffic)
                 rules.add(0, incoming)
             } else {
                 rules.remove(incoming)

@@ -100,6 +100,50 @@ func TestConfiguredNetworkDisabledSkipsReader(t *testing.T) {
 	}
 }
 
+func TestTailscaleDirectRouting(t *testing.T) {
+	options, _ := targetCoreFixture(t, filepath.Join(t.TempDir(), "missing-core"), []byte(testInboundConfig))
+	path := paths.SingBoxConfig(options.SingBoxDir)
+	const config = `{
+		"experimental":{"clash_api":{"default_mode":"Rule"}},
+		"endpoints":[{"type":"tailscale","tag":"netproxy-tailscale"}],
+		"outbounds":[{"type":"direct","tag":"local"}],
+		"route":{"rules":[
+			{"inbound":"netproxy-tailscale","action":"reject"},
+			{"clash_mode":"Direct","action":"route","outbound":"local"},
+			{"action":"hijack-dns"},
+			{"preferred_by":"netproxy-tailscale","outbound":"netproxy-tailscale"}
+		]}
+	}`
+	targetCoreWrite(t, path, []byte(config))
+	targetCoreWrite(t, options.HostConfig, []byte(`{"wifi":{"enabled":true,"mode":"blacklist","blacklist":["Home"]}}`))
+	result, err := EvaluateNetwork(t.Context(), options, "wifi", "Home")
+	if err != nil || result.DesiredMode != "Direct" {
+		t.Errorf("Wi-Fi 黑名单未切换直连: %+v %v", result, err)
+	}
+
+	targetCoreWrite(t, options.HostConfig, []byte("{}"))
+	if _, err := ApplyMode(t.Context(), options, "Direct"); err != nil {
+		t.Fatal(err)
+	}
+	prepared, err := Prepare(t.Context(), options)
+	if err != nil || prepared.Network == nil || prepared.Network.DesiredMode != "Direct" {
+		t.Errorf("手动设置直连后无法生成运行配置: %+v %v", prepared.Network, err)
+	}
+
+	for _, test := range []struct{ from, to string }{
+		{`"type":"tailscale"`, `"type":"wireguard"`},
+		{`"inbound":"netproxy-tailscale"`, `"inbound":"other"`},
+		{`"action":"reject"`, `"action":"reject","invert":true`},
+		{`"clash_mode":"Direct"`, `"action":"hijack-dns"},{"clash_mode":"Direct"`},
+		{`"type":"direct"`, `"type":"block"`},
+	} {
+		targetCoreWrite(t, path, []byte(strings.Replace(config, test.from, test.to, 1)))
+		if err := validateDirectRouting(options); err == nil {
+			t.Errorf("错误放行了 %s", test.to)
+		}
+	}
+}
+
 func TestNetworkTargetCoreDNSCheck(t *testing.T) {
 	core := targetCoreBinary(t)
 	for _, backend := range []string{"ebpf", "tun"} {

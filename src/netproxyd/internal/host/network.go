@@ -15,6 +15,7 @@ import (
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/inbound"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/paths"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/service"
+	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/serviceapi"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/worker"
 )
 
@@ -216,33 +217,37 @@ func validateDirectRouting(options Options) error {
 	if err != nil {
 		return err
 	}
+	type target struct {
+		Type string `json:"type"`
+		Tag  string `json:"tag"`
+	}
 	var document struct {
 		Route struct {
-			Rules []map[string]jsontext.Value `json:"rules"`
+			Rules []jsontext.Value `json:"rules"`
 		} `json:"route"`
-		Outbounds []struct {
-			Type string `json:"type"`
-			Tag  string `json:"tag"`
-		} `json:"outbounds"`
+		Endpoints []target `json:"endpoints"`
+		Outbounds []target `json:"outbounds"`
 	}
 	if err := json.Unmarshal(content, &document); err != nil {
 		return err
 	}
-	if len(document.Route.Rules) > 0 {
-		rule := document.Route.Rules[0]
-		var mode, action, outbound string
-		_ = json.Unmarshal(rule["clash_mode"], &mode)
-		_ = json.Unmarshal(rule["action"], &action)
-		_ = json.Unmarshal(rule["outbound"], &outbound)
-		if len(rule) == 3 && mode == "Direct" && action == "route" {
-			for _, entry := range document.Outbounds {
-				if entry.Type == "direct" && entry.Tag == outbound {
-					return nil
-				}
-			}
+	for i, raw := range document.Route.Rules {
+		var rule map[string]string
+		if err := json.Unmarshal(raw, &rule); err != nil {
+			break
 		}
+		// 仅允许受管组网的入站保护先于 Direct，否则直连会放行来自组网的连接。
+		if i == 0 && len(rule) == 2 && rule["action"] == "reject" && rule["inbound"] == serviceapi.TailscaleTag &&
+			slices.Contains(document.Endpoints, target{"tailscale", serviceapi.TailscaleTag}) {
+			continue
+		}
+		if len(rule) == 3 && rule["clash_mode"] == "Direct" && rule["action"] == "route" && rule["outbound"] != "" &&
+			slices.Contains(document.Outbounds, target{"direct", rule["outbound"]}) {
+			return nil
+		}
+		break
 	}
-	return &service.Error{Code: "network.direct_route_required", Message: "直连模式要求 route.rules 首条为 Direct 路由，并指向 direct 类型出站"}
+	return &service.Error{Code: "network.direct_route_required", Message: "直连模式要求 Direct 路由指向 direct 类型出站，且仅允许受管 Tailscale 入站拒绝规则排在其前"}
 }
 
 func applyNetworkMode(ctx context.Context, options Options, modes moduleconfig.Modes, result NetworkEvaluation, running bool) (NetworkEvaluation, error) {

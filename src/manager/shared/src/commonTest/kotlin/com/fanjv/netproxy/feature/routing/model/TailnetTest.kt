@@ -7,7 +7,7 @@ class TailnetTest {
     private val original = NativeRules.parse("""
         {
           "dns": {"servers":[{"tag":"dns-proxy","type":"local"}],"rules":[{"rule_set":"cn","server":"dns-proxy"}]},
-          "route": {"rules":[{"clash_mode":"Direct","outbound":"direct"},{"action":"sniff"},
+          "route": {"rules":[{"clash_mode":"Direct","action":"route","outbound":"direct"},{"action":"sniff"},
             {"action":"hijack-dns"},{"clash_mode":"Proxy","outbound":"Proxy"},{"rule_set":"cn","outbound":"direct"}]},
           "outbounds": [{"type":"direct","tag":"direct"}],
           "unknown": {"preserve":true}
@@ -26,6 +26,7 @@ class TailnetTest {
         val tag = enabled.root.getValue("endpoints").jsonArray.single().jsonObject.getValue("tag")
         assertEquals(JsonPrimitive("netproxy-tailscale"), tag)
         assertEquals(tag, enabled.rules.first().jsonObject["inbound"])
+        assertEquals(original.rules.first(), enabled.rules[1])
         val hijack = enabled.rules.indexOfFirst { it.jsonObject["action"] == JsonPrimitive("hijack-dns") }
         assertTrue(hijack > 0)
         assertEquals(tag, enabled.rules[hijack + 1].jsonObject["preferred_by"])
@@ -40,6 +41,16 @@ class TailnetTest {
         assertTrue(subnets.acceptRoutes)
         assertEquals(enabled.root, NativeRules.parse(subnets.update(true, false)).root)
         assertEquals(original.root, NativeRules.parse(subnets.update(false)).root)
+    }
+
+    @Test
+    fun directStaysAheadOfTailnetWithoutDnsHijack() {
+        val base = NativeRules.parse(original.content().replace("hijack-dns", "resolve"))
+        val enabled = NativeRules.parse(Tailnet(base).update(true))
+        assertEquals(JsonPrimitive("reject"), enabled.rules[0].jsonObject["action"])
+        assertEquals(base.rules.first(), enabled.rules[1])
+        assertEquals(JsonPrimitive("netproxy-tailscale"), enabled.rules[2].jsonObject["preferred_by"])
+        assertEquals(base.root, NativeRules.parse(Tailnet(enabled).update(false)).root)
     }
 
     @Test
