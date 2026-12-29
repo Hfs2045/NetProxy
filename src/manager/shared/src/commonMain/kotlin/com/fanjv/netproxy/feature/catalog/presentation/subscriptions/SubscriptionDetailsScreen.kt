@@ -130,25 +130,24 @@ fun SubscriptionDetailsScreen(
                     scrollBehavior = scrollBehavior,
                     isContentScrolled = { listState.canScrollBackward },
                     navigationIcon = { BackIconButton(onClick = onBack) },
-                    actions = {
-                        if (state.details?.group?.type == "subscription") {
-                            AppBarButton(
-                                enabled = state.operation.isEmpty(),
-                                onClick = { viewModel.update(id) }
-                            ) {
-                                Icon(
-                                    MiuixIcons.Symbol.Refresh.toImageVector(),
-                                    contentDescription = stringResource(Res.string.common_update)
-                                )
-                            }
-                            AppBarButton(onClick = { navigator.push(Route.SubscriptionEdit(id)) }) {
-                                Icon(
-                                    MiuixIcons.Symbol.Edit.toImageVector(),
-                                    contentDescription = stringResource(Res.string.common_edit)
-                                )
-                            }
+                    showAlternateActions = state.details?.group?.type == "subscription",
+                    alternateActions = {
+                        AppBarButton(
+                            enabled = state.operation.isEmpty(),
+                            onClick = { viewModel.update(id) },
+                        ) {
+                            Icon(
+                                MiuixIcons.Symbol.Refresh.toImageVector(),
+                                contentDescription = stringResource(Res.string.common_update),
+                            )
                         }
-                    }
+                        AppBarButton(onClick = { navigator.push(Route.SubscriptionEdit(id)) }) {
+                            Icon(
+                                MiuixIcons.Symbol.Edit.toImageVector(),
+                                contentDescription = stringResource(Res.string.common_edit),
+                            )
+                        }
+                    },
                 )
             }
         },

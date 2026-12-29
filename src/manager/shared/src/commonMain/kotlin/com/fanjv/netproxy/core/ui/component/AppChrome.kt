@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,10 +29,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.fanjv.netproxy.shared.resources.Res
+import com.fanjv.netproxy.shared.resources.save_text
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextFieldColors
@@ -40,6 +46,7 @@ import top.yukonga.miuix.kmp.glass.*
 import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
@@ -49,6 +56,7 @@ import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 internal val LocalBarBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 val LocalManagerBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+internal val LocalGlassCards = staticCompositionLocalOf { false }
 
 enum class DialogActionRole { Normal, Primary, Destructive }
 
@@ -111,10 +119,30 @@ fun AppBarButton(onClick: () -> Unit, enabled: Boolean = true, content: @Composa
 }
 
 @Composable
+internal fun AppBarSaveButton(enabled: Boolean, onSave: () -> Unit) {
+    AppBarButton(onClick = onSave, enabled = enabled) {
+        Icon(MiuixIcons.Symbol.Ok.toImageVector(), stringResource(Res.string.save_text), tint = colorScheme.onSurface)
+    }
+}
+
+@Composable
+internal fun AppBarSavingIndicator() {
+    AppBarButton(onClick = {}, enabled = false) {
+        InfiniteProgressIndicator(Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun BarActions(content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.windowControls(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+}
+
+@Composable
 fun AppTopAppBar(
     title: String, modifier: Modifier = Modifier, compact: Boolean = false,
     subtitle: String = "", scrollBehavior: ScrollBehavior? = null,
     navigationIcon: @Composable () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {},
+    showAlternateActions: Boolean = false, alternateActions: @Composable RowScope.() -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
     isContentScrolled: () -> Boolean = { false },
     titleAlpha: () -> Float = { 1f },
@@ -136,9 +164,9 @@ fun AppTopAppBar(
         subtitle = subtitle, scrollBehavior = scrollBehavior, titleAlpha = { titleAlpha() * primaryTitleAlpha() },
         progressiveBlur = backdrop != null,
         navigationIcon = { if (chrome == null) navigationIcon() else Box(chrome.buttons()) { navigationIcon() } },
-        actions = {
-            Row(Modifier.windowControls(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
-        },
+        actions = { BarActions(actions) },
+        showAlternateButtons = showAlternateActions,
+        alternateActions = { BarActions(alternateActions) },
         bottomContent = bottomContent)
 }
 
@@ -151,7 +179,9 @@ fun AppDialog(
     GlassDialog(onDismissRequest = { onDismissRequest?.invoke() }, show = show,
         backdrop = glassBackdrop(LocalManagerBackdrop.current), title = title, summary = summary,
         onDismissFinished = onDismissFinished, insideMargin = insideMargin ?: DialogDefaults.insideMargin,
-        content = content)
+    ) {
+        CompositionLocalProvider(LocalGlassCards provides true, content = content)
+    }
 }
 
 @Composable
@@ -175,7 +205,9 @@ fun AppBottomSheet(
         ),
     ) {
         // 玻璃延伸至手势栏，控件留在安全区内。
-        Box(Modifier.navigationBarsPadding()) { content() }
+        Box(Modifier.navigationBarsPadding()) {
+            CompositionLocalProvider(LocalGlassCards provides true, content = content)
+        }
     }
 }
 

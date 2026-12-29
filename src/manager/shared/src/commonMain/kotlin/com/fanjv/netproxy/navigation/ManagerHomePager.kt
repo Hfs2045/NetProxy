@@ -58,7 +58,7 @@ internal fun ManagerHomeScaffold(
                 selectedIndex = selected,
                 onSelect = onSelect,
                 backdrop = glassBackdrop(backdrop),
-                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, top = 8.dp, end = 24.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                 capsuleMaxWidth = GlassNavigationBarDefaults.maxWidth(destinations.size),
             )
         }

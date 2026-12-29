@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SmallTitleDefaults
+import top.yukonga.miuix.kmp.glass.GlassCardDefaults
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -28,11 +29,12 @@ class CardItem(
 
 @Composable
 private fun Modifier.segmentSurface(first: Boolean, last: Boolean): Modifier {
-    val fill = MiuixTheme.colorScheme.surfaceContainer
-    val radius = contentCardRadius()
+    val glass = LocalGlassCards.current
+    val fill = if (glass) GlassCardDefaults.color() else MiuixTheme.colorScheme.surfaceContainer
+    val radius = if (glass) GlassCardDefaults.CornerRadius else contentCardRadius()
     val top = if (first) radius else 0.dp
     val bottom = if (last) radius else 0.dp
-    val border = contentCardBorder(radius, first = first, last = last)
+    val border = if (glass) this else contentCardBorder(radius, first = first, last = last)
     // 仅对不透明底色补齐缩放时可能出现的像素缝隙。
     val surface = if (last || fill.alpha != 1f) border else border.drawBehind {
         if (size.height <= 0f) return@drawBehind

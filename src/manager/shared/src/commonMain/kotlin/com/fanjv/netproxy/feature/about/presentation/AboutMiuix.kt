@@ -58,8 +58,6 @@ import com.fanjv.netproxy.core.ui.theme.isInDarkTheme
 import com.fanjv.netproxy.feature.about.presentation.effect.AboutBackground
 import com.fanjv.netproxy.shared.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Scaffold
 import com.fanjv.netproxy.core.ui.component.AppTopAppBar as TopAppBar
 import top.yukonga.miuix.kmp.basic.Text
@@ -69,6 +67,7 @@ import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
@@ -169,12 +168,10 @@ private fun AboutContent(
     val density = LocalDensity.current
     val appIcon = aboutArtwork()
     val iconShape = rememberSquircleShape(remember { GlassShape(24.dp) })
-    val cardShape = rememberSquircleShape(remember { GlassShape(CardDefaults.CornerRadius) })
     val backdrop = rememberLayerBackdrop()
     val darkTheme = isInDarkTheme()
     val effectSupported = remember { aboutEffectSupported() }
     val backgroundActive = remember { aboutEffectAnimated() }
-    val cardBlendColors = remember(darkTheme) { aboutCardBlendColors(darkTheme) }
     val logoBlendColors = remember(darkTheme) { aboutLogoBlendColors(darkTheme) }
     var logoHeight by remember { mutableStateOf(300.dp) }
 
@@ -298,27 +295,10 @@ private fun AboutContent(
                             .fillParentMaxHeight()
                             .padding(bottom = innerPadding.calculateBottomPadding() + 12.dp),
                     ) {
-                        Card(
+                        GlassCard(
                             modifier = Modifier
                                 .then(if (wide) Modifier.align(Alignment.CenterHorizontally).widthIn(max = 760.dp).fillMaxWidth() else Modifier)
-                                .padding(horizontal = 12.dp)
-                                .then(
-                                    if (effectSupported) {
-                                        Modifier.textureBlur(
-                                            backdrop = backdrop,
-                                            shape = cardShape,
-                                            blurRadius = 60f,
-                                            colors = BlurColors(blendColors = cardBlendColors),
-                                            enabled = true,
-                                        )
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
-                            colors = CardDefaults.defaultColors(
-                                if (effectSupported) Color.Transparent else colorScheme.surfaceContainer,
-                                Color.Transparent,
-                            ),
+                                .padding(horizontal = 12.dp),
                         ) {
                             if (core != null) {
                                 ArrowPreference(
@@ -367,19 +347,6 @@ private fun AboutContent(
         }
     }
 }
-
-private fun aboutCardBlendColors(darkTheme: Boolean): List<BlendColorEntry> =
-    if (darkTheme) {
-        listOf(
-            BlendColorEntry(Color(0x4DA9A9A9), BlurBlendMode.Luminosity),
-            BlendColorEntry(Color(0x1A9C9C9C), BlurBlendMode.PlusDarker),
-        )
-    } else {
-        listOf(
-            BlendColorEntry(Color(0x340034F9), BlurBlendMode.Overlay),
-            BlendColorEntry(Color(0xB3FFFFFF), BlurBlendMode.HardLight),
-        )
-    }
 
 private fun aboutLogoBlendColors(darkTheme: Boolean): List<BlendColorEntry> =
     if (darkTheme) {

@@ -4,9 +4,6 @@ import com.fanjv.netproxy.core.ui.component.ContentStatus
 import com.fanjv.netproxy.core.ui.component.FieldError
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.fanjv.netproxy.core.ui.formatInterval
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -14,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,7 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fanjv.netproxy.shared.resources.*
 import com.fanjv.netproxy.core.ui.UiText
-import com.fanjv.netproxy.core.ui.component.AppBarButton
+import com.fanjv.netproxy.core.ui.component.AppBarSaveButton
+import com.fanjv.netproxy.core.ui.component.AppBarSavingIndicator
 import com.fanjv.netproxy.core.ui.component.AppContentCard
 import com.fanjv.netproxy.core.ui.component.AppDropdown as OverlayDropdownPreference
 import com.fanjv.netproxy.core.ui.component.AppSnackbarHost
@@ -41,8 +38,6 @@ import com.fanjv.netproxy.core.ui.component.rememberAppSnackbarHostState
 import com.fanjv.netproxy.core.ui.component.pageListPadding
 import com.fanjv.netproxy.core.ui.component.rememberBlurBackdrop
 import com.fanjv.netproxy.core.ui.resolve
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.TextField
@@ -105,20 +100,13 @@ fun SubscriptionEditorScreen(
                     isContentScrolled = { list.canScrollBackward },
                     navigationIcon = { BackIconButton(onClick = onBack) },
                     actions = {
-                        AppBarButton(
+                        AppBarSaveButton(
                             enabled = !state.saving && !state.loading && !unavailable,
-                            onClick = viewModel::save
-                        ) {
-                            if (state.saving) {
-                                InfiniteProgressIndicator(modifier = Modifier.size(20.dp))
-                            } else {
-                                Icon(
-                                    MiuixIcons.Symbol.Ok.toImageVector(),
-                                    contentDescription = stringResource(Res.string.save_text)
-                                )
-                            }
-                        }
-                    }
+                            onSave = viewModel::save,
+                        )
+                    },
+                    showAlternateActions = state.saving,
+                    alternateActions = { AppBarSavingIndicator() },
                 )
             }
         },

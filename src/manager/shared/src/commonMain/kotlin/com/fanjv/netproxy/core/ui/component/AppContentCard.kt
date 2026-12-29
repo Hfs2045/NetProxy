@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.glass.GlassCardDefaults
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
@@ -34,11 +35,13 @@ fun AppContentCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val radius = contentCardRadius(cornerRadius)
-    val surface = colorScheme.surfaceContainer
+    val glass = LocalGlassCards.current
+    val surface = if (glass) GlassCardDefaults.color() else colorScheme.surfaceContainer
     val fill = if (selected) colorScheme.primary.copy(alpha = 0.14f).compositeOver(surface) else surface
     val rim = if (selected) colorScheme.primary.copy(alpha = 0.55f) else contentCardRim()
     Card(
-        modifier = modifier.onSecondaryClick(onLongPress).contentCardBorder(radius, rim),
+        modifier = modifier.onSecondaryClick(onLongPress)
+            .then(if (glass && !selected) Modifier else Modifier.contentCardBorder(radius, rim)),
         cornerRadius = radius,
         insideMargin = insideMargin,
         colors = CardDefaults.defaultColors(color = fill),

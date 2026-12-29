@@ -27,7 +27,7 @@ import com.fanjv.netproxy.core.ui.component.rememberAppSnackbarHostState
 import com.fanjv.netproxy.core.ui.component.pageListPadding
 import com.fanjv.netproxy.core.ui.component.rememberBlurBackdrop
 import com.fanjv.netproxy.feature.catalog.presentation.nodes.CatalogNodesViewModel
-import com.fanjv.netproxy.feature.catalog.presentation.nodes.edit.components.ActionButtons
+import com.fanjv.netproxy.core.ui.component.AppBarSaveButton
 import com.fanjv.netproxy.feature.catalog.presentation.nodes.edit.components.ServerConfigSection
 import com.fanjv.netproxy.feature.catalog.presentation.nodes.edit.components.TlsConfigSection
 import com.fanjv.netproxy.feature.catalog.presentation.nodes.edit.components.TransportSection
@@ -82,17 +82,17 @@ fun SingBoxNodeEditScreen(
                     isContentScrolled = { list.canScrollBackward },
                     navigationIcon = { BackIconButton(onClick = onBack) },
                     actions = {
-                        ActionButtons(enabled = nodeDraft != null && state.operation.isEmpty(), onSave = {
+                        AppBarSaveButton(enabled = nodeDraft != null && state.operation.isEmpty()) {
                             if (draft.tag.isBlank() || draft.server.isBlank() || !draft.hasServerPort) {
                                 validate = true
                                 list.requestScrollToItem(0)
-                                return@ActionButtons
+                                return@AppBarSaveButton
                             }
-                            val snapshot = editor.draft.value ?: return@ActionButtons
+                            val snapshot = editor.draft.value ?: return@AppBarSaveButton
                             viewModel.saveNodeConfigContent(nodeRef, snapshot.toJson().toString()) { success ->
                                 if (success && editor.draft.value == snapshot) onBack()
                             }
-                        })
+                        }
                     }
                 )
             }

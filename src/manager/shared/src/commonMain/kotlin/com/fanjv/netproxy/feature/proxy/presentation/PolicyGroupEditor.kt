@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -57,8 +56,8 @@ import com.fanjv.netproxy.core.ui.component.rememberBlurBackdrop
 import com.fanjv.netproxy.core.ui.resolve
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
-import com.fanjv.netproxy.core.ui.component.AppBarButton as IconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import com.fanjv.netproxy.core.ui.component.AppBarSaveButton
+import com.fanjv.netproxy.core.ui.component.AppBarSavingIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
@@ -116,17 +115,13 @@ fun PolicyGroupEditorScreen(
                     isContentScrolled = { listState.canScrollBackward },
                     navigationIcon = { BackIconButton { if (!saving) onBack() } },
                     actions = {
-                        IconButton(
-                            enabled = state?.canSave == true,
-                            onClick = {
-                                focus.clearFocus()
-                                viewModel.saveEditor()
-                            },
-                        ) {
-                            if (saving) InfiniteProgressIndicator(Modifier.size(20.dp))
-                            else Icon(MiuixIcons.Symbol.Ok.toImageVector(), stringResource(Res.string.save_text), tint = colorScheme.onSurface)
+                        AppBarSaveButton(enabled = state?.canSave == true) {
+                            focus.clearFocus()
+                            viewModel.saveEditor()
                         }
                     },
+                    showAlternateActions = saving,
+                    alternateActions = { AppBarSavingIndicator() },
                 )
             }
         },
