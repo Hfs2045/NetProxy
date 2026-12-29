@@ -37,6 +37,7 @@ import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import com.fanjv.netproxy.core.ui.theme.LocalNewYear
 
 @Composable
 internal fun SettingsIcon(icon: VariableSymbol) {
@@ -44,7 +45,7 @@ internal fun SettingsIcon(icon: VariableSymbol) {
         imageVector = icon.toImageVector(),
         contentDescription = null,
         modifier = Modifier.padding(end = 6.dp),
-        tint = colorScheme.onBackground,
+        tint = if (LocalNewYear.current != null) colorScheme.primary else colorScheme.onBackground,
     )
 }
 
@@ -108,9 +109,9 @@ fun rememberCommitOnLeave(requestCommit: () -> Unit): (() -> Unit) -> Unit {
 
 /** 当模糊可用时创建模糊背景层（[LayerBackdrop]），否则返回 null。 */
 @Composable
-fun rememberBlurBackdrop(): LayerBackdrop? {
+fun rememberBlurBackdrop(background: Color = colorScheme.surface): LayerBackdrop? {
     if (!platformSupportsBackdrop()) return null
-    return rememberLayerBackdrop(backgroundColor = colorScheme.surface)
+    return rememberLayerBackdrop(backgroundColor = background)
 }
 
 internal expect fun platformSupportsBackdrop(): Boolean

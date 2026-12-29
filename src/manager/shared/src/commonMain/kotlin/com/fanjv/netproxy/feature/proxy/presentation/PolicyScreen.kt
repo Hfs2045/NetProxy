@@ -1,5 +1,7 @@
 package com.fanjv.netproxy.feature.proxy.presentation
 
+import com.fanjv.netproxy.core.ui.theme.homeSurface
+
 import com.fanjv.netproxy.core.ui.component.StatusMessage
 import com.fanjv.netproxy.core.ui.component.StatusCard
 import com.fanjv.netproxy.core.config.ManagerPreferences
@@ -87,7 +89,7 @@ fun PolicyScreen(
     val navigator = LocalNavigator.current
     val snackbar = rememberAppSnackbarHostState()
     val scroll = MiuixScrollBehavior()
-    val backdrop = rememberBlurBackdrop()
+    val backdrop = rememberBlurBackdrop(homeSurface())
     var layout by remember { mutableIntStateOf(preferences.getInt("layout_style", 0).coerceIn(0, 1)) }
     var density by remember { mutableIntStateOf(preferences.getInt("density", preferences.getInt("columns", 2) - 1).coerceIn(0, 2)) }
     var cardSize by remember { mutableIntStateOf(preferences.getInt("item_size", 0).coerceIn(0, 2)) }
@@ -156,6 +158,7 @@ fun PolicyScreen(
         description = stringResource(Res.string.more_actions),
     ) { moreButton ->
     Scaffold(
+        containerColor = homeSurface(),
         snackbarHost = { AppSnackbarHost(snackbar, Modifier.padding(bottom = bottomPadding)) },
         topBar = {
             BlurredBar(backdrop) {

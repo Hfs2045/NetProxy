@@ -1,5 +1,7 @@
 package com.fanjv.netproxy.feature.settings.presentation
 
+import com.fanjv.netproxy.core.ui.theme.homeSurface
+
 import com.fanjv.netproxy.core.ui.UiText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -149,8 +151,9 @@ internal fun SettingsList(
     content: LazyListScope.() -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberBlurBackdrop()
+    val backdrop = rememberBlurBackdrop(homeSurface(primary = back == null))
     Scaffold(
+        containerColor = homeSurface(primary = back == null),
         snackbarHost = snackbar,
         topBar = {
             BlurredBar(backdrop) {
