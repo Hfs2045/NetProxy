@@ -32,7 +32,7 @@ kotlin {
             api(libs.miuix.preference)
             api(libs.miuix.glass)
             api(libs.miuix.blur)
-            api(libs.miuix.icons.symbol)
+            implementation(libs.miuix.icons.symbol)
             api(libs.miuix.nav)
             api(libs.miuix.squircle)
             api(libs.kotlinx.serialization.json)

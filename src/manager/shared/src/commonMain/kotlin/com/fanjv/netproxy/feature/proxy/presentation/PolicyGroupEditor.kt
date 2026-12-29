@@ -50,6 +50,7 @@ import com.fanjv.netproxy.core.ui.component.AppTopAppBar
 import com.fanjv.netproxy.core.ui.component.BackIconButton
 import com.fanjv.netproxy.core.ui.component.BlurredBar
 import com.fanjv.netproxy.core.ui.component.CardItem
+import com.fanjv.netproxy.core.ui.component.ExpansionChevron
 import com.fanjv.netproxy.core.ui.component.groupedCardSection
 import com.fanjv.netproxy.core.ui.component.pageListPadding
 import com.fanjv.netproxy.core.ui.component.rememberBlurBackdrop
@@ -64,8 +65,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
-import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import com.fanjv.netproxy.core.ui.component.AppDialog as OverlayDialog
@@ -250,13 +249,7 @@ fun PolicyGroupEditorScreen(
                         add(CardItem("filters") {
                             BasicComponent(
                                 title = stringResource(Res.string.policy_group_filters),
-                                endActions = {
-                                    Icon(
-                                        if (advanced) MiuixIcons.Symbol.ExpandLess.toImageVector() else MiuixIcons.Symbol.ExpandMore1.toImageVector(),
-                                        contentDescription = null,
-                                        tint = colorScheme.onSurfaceVariantActions,
-                                    )
-                                },
+                                endActions = { ExpansionChevron(advanced) },
                                 onClick = { advanced = !advanced },
                             )
                         })

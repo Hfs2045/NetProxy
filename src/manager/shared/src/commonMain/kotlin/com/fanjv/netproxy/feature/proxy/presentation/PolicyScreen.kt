@@ -49,6 +49,7 @@ import com.fanjv.netproxy.core.ui.component.AppContentCard
 import com.fanjv.netproxy.core.ui.component.AppOverlayList
 import com.fanjv.netproxy.core.ui.component.AppOverlayListDivider
 import com.fanjv.netproxy.core.ui.component.ContentStatus
+import com.fanjv.netproxy.core.ui.component.ExpansionChevron
 import com.fanjv.netproxy.core.ui.component.ManagerMenu
 import com.fanjv.netproxy.core.ui.component.appBarOverscroll
 import com.fanjv.netproxy.core.ui.component.SnackbarNoticeEffect
@@ -64,16 +65,11 @@ import com.fanjv.netproxy.navigation.LocalNavigator
 import com.fanjv.netproxy.navigation.Route
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import com.fanjv.netproxy.core.ui.component.AppTopAppBar as TopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
-import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import com.fanjv.netproxy.core.ui.component.AppDialog as OverlayDialog
 import com.fanjv.netproxy.core.ui.component.AppDropdown as OverlayDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -358,12 +354,7 @@ private fun PolicyGroupHeader(name: String, count: Int, expanded: Boolean, onCli
                     color = colorScheme.onSurfaceVariantActions,
                 )
             }
-            Icon(
-                imageVector = if (expanded) MiuixIcons.Symbol.ExpandLess.toImageVector() else MiuixIcons.Symbol.ExpandMore1.toImageVector(),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = colorScheme.onSurfaceVariantActions,
-            )
+            ExpansionChevron(expanded, Modifier.size(20.dp))
         }
     }
 }

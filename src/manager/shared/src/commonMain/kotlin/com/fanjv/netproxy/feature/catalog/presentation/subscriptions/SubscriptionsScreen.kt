@@ -81,7 +81,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.CloudFill
+import top.yukonga.miuix.kmp.icon.symbol.CloudDownload
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.Add
@@ -243,7 +243,7 @@ fun SubscriptionsScreen(
             BasicComponent(
                 title = stringResource(Res.string.subscription_add_url),
                 enabled = true,
-                startAction = { ResourceActionIcon(MiuixIcons.Symbol.CloudFill.toImageVector()) },
+                startAction = { ResourceActionIcon(MiuixIcons.Symbol.CloudDownload.toImageVector()) },
                 onClick = {
                     showAddActions = false
                     navigator.push(Route.SubscriptionEdit(""))

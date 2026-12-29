@@ -5,12 +5,12 @@ import com.fanjv.netproxy.shared.resources.Res
 import com.fanjv.netproxy.shared.resources.common_cancel
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
-import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.icon.symbol.Up
+import top.yukonga.miuix.kmp.icon.symbol.Down
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
 internal fun editorSearchArrow(up: Boolean) =
-    (if (up) MiuixIcons.Symbol.ExpandLess else MiuixIcons.Symbol.ExpandMore1).toImageVector()
+    (if (up) MiuixIcons.Symbol.Up else MiuixIcons.Symbol.Down).toImageVector()
 
 @Composable
 internal fun editorCancelLabel(): String = stringResource(Res.string.common_cancel)

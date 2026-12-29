@@ -11,7 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.AppSettings
+import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
 internal expect val systemConfirmsCopy: Boolean
@@ -47,4 +47,4 @@ internal fun CopyTextButton(text: String, modifier: Modifier = Modifier, role: D
 }
 
 @Composable internal expect fun platformSystemLabel(action: String): String
-internal fun platformAppIcon() = MiuixIcons.Symbol.AppSettings.toImageVector()
+internal fun platformAppIcon() = MiuixIcons.Symbol.GridView.toImageVector()

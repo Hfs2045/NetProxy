@@ -1,11 +1,5 @@
 package com.fanjv.netproxy.feature.kernel.presentation
 
-
-import com.fanjv.netproxy.core.ui.component.StatusCard
-import com.fanjv.netproxy.core.ui.component.notifyUser
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Document
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
@@ -18,7 +12,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fanjv.netproxy.shared.resources.*
@@ -29,22 +22,28 @@ import com.fanjv.netproxy.core.ui.component.BlurredBar
 import com.fanjv.netproxy.core.ui.component.CardItem
 import com.fanjv.netproxy.core.ui.component.ContentStatus
 import com.fanjv.netproxy.core.ui.component.ManagerMenu
+import com.fanjv.netproxy.core.ui.component.SettingsIcon
+import com.fanjv.netproxy.core.ui.component.StatusCard
 import com.fanjv.netproxy.core.ui.component.groupedCardSection
 import com.fanjv.netproxy.core.ui.component.firstSectionTitleTopPadding
 import com.fanjv.netproxy.core.ui.component.rememberAppSnackbarHostState
+import com.fanjv.netproxy.core.ui.component.notifyUser
 import com.fanjv.netproxy.core.ui.component.pageListPadding
 import com.fanjv.netproxy.core.ui.component.rememberBlurBackdrop
 import com.fanjv.netproxy.navigation.LocalNavigator
 import com.fanjv.netproxy.navigation.Route
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
@@ -173,17 +172,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.documentSection(
         titleTopPadding = if (first) firstSectionTitleTopPadding else 20.dp,
         items = documents.map { document ->
             CardItem(document.id) {
+                val entry = document.entry
                 ArrowPreference(
                     title = documentTitle(document),
-                    summary = documentSummary(document),
-                    startAction = {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Document.toImageVector(),
-                            contentDescription = null,
-                            modifier = Modifier.padding(end = 6.dp),
-                            tint = colorScheme.onBackground,
-                        )
-                    },
+                    summary = documentSummary(document, entry),
+                    startAction = { SettingsIcon(entry?.icon ?: MiuixIcons.Symbol.File) },
                     onClick = { onOpen(document) },
                 )
             }
@@ -191,58 +184,56 @@ private fun androidx.compose.foundation.lazy.LazyListScope.documentSection(
     )
 }
 
+private data class DocumentEntry(
+    val icon: VariableSymbol,
+    val title: StringResource,
+    val summary: StringResource,
+)
+
+private val documentEntries = with(MiuixIcons.Symbol) {
+    mapOf(
+        "singbox/config.json" to DocumentEntry(Document, Res.string.singbox_document_full, Res.string.singbox_document_full_summary),
+        "log" to DocumentEntry(ListView, Res.string.singbox_document_log, Res.string.singbox_document_log_summary),
+        "dns" to DocumentEntry(IpAddress, Res.string.singbox_document_dns, Res.string.singbox_document_dns_summary),
+        "ntp" to DocumentEntry(Alarm, Res.string.singbox_document_ntp, Res.string.singbox_document_ntp_summary),
+        "certificate" to DocumentEntry(Security2, Res.string.singbox_document_certificate, Res.string.singbox_document_certificate_summary),
+        "certificate_providers" to DocumentEntry(
+            Key, Res.string.singbox_document_certificate_providers, Res.string.singbox_document_certificate_providers_summary,
+        ),
+        "http_clients" to DocumentEntry(Link, Res.string.singbox_document_http_clients, Res.string.singbox_document_http_clients_summary),
+        "network_namespaces" to DocumentEntry(
+            NetworkCollaboration, Res.string.singbox_document_network_namespaces, Res.string.singbox_document_network_namespaces_summary,
+        ),
+        "endpoints" to DocumentEntry(SubnetMask, Res.string.singbox_document_endpoints, Res.string.singbox_document_endpoints_summary),
+        "inbounds" to DocumentEntry(Router, Res.string.singbox_document_inbounds, Res.string.singbox_document_inbounds_summary),
+        "outbounds" to DocumentEntry(GlobalVpn, Res.string.singbox_document_outbounds, Res.string.singbox_document_outbounds_summary),
+        "providers" to DocumentEntry(CloudDownload, Res.string.singbox_document_providers, Res.string.singbox_document_providers_summary),
+        "route" to DocumentEntry(MindMap, Res.string.singbox_document_route, Res.string.singbox_document_route_summary),
+        "services" to DocumentEntry(Maintenance, Res.string.singbox_document_services, Res.string.singbox_document_services_summary),
+        "experimental" to DocumentEntry(PrivacyLab, Res.string.singbox_document_experimental, Res.string.singbox_document_experimental_summary),
+    )
+}
+
+private val SingBoxDocument.entry: DocumentEntry?
+    get() = documentEntries[section.ifEmpty { id }]
+
 @Composable
-fun documentTitle(document: SingBoxDocument): String = when (
-    if (document.id == "inbound" || document.id.startsWith("inbound/")) document.id
-    else document.section.ifEmpty { document.id }
-) {
+fun documentTitle(document: SingBoxDocument): String = when (document.id) {
     "inbound" -> stringResource(Res.string.inbound_full_json)
     "inbound/backend" -> stringResource(Res.string.inbound_backend)
     "inbound/root_policy" -> stringResource(Res.string.inbound_root_processes)
     "inbound/ebpf" -> stringResource(Res.string.ebpf_core_settings)
     "inbound/tun" -> stringResource(Res.string.tun_settings)
-    "singbox/config.json" -> stringResource(Res.string.singbox_document_full)
-    "outbounds" -> stringResource(Res.string.singbox_document_outbounds)
-    "log" -> stringResource(Res.string.singbox_document_log)
-    "experimental" -> stringResource(Res.string.singbox_document_experimental)
-    "dns" -> stringResource(Res.string.singbox_document_dns)
-    "inbounds" -> stringResource(Res.string.singbox_document_inbounds)
-    "providers" -> stringResource(Res.string.singbox_document_providers)
-    "endpoints" -> stringResource(Res.string.singbox_document_endpoints)
-    "ntp" -> stringResource(Res.string.singbox_document_ntp)
-    "certificate" -> stringResource(Res.string.singbox_document_certificate)
-    "certificate_providers" -> stringResource(Res.string.singbox_document_certificate_providers)
-    "network_namespaces" -> stringResource(Res.string.singbox_document_network_namespaces)
-    "route" -> stringResource(Res.string.singbox_document_route)
-    "http_clients" -> stringResource(Res.string.singbox_document_http_clients)
-    "services" -> stringResource(Res.string.singbox_document_services)
-    else -> document.filename
+    else -> document.entry?.let { stringResource(it.title) } ?: document.filename
 }
 
 @Composable
-private fun documentSummary(document: SingBoxDocument): String {
-    val description = when (document.section.ifEmpty { document.id }) {
-        "singbox/config.json" -> stringResource(Res.string.singbox_document_full_summary)
-        "outbounds" -> stringResource(Res.string.singbox_document_outbounds_summary)
-        "log" -> stringResource(Res.string.singbox_document_log_summary)
-        "experimental" -> stringResource(Res.string.singbox_document_experimental_summary)
-        "dns" -> stringResource(Res.string.singbox_document_dns_summary)
-        "inbounds" -> stringResource(Res.string.singbox_document_inbounds_summary)
-        "providers" -> stringResource(Res.string.singbox_document_providers_summary)
-        "endpoints" -> stringResource(Res.string.singbox_document_endpoints_summary)
-        "ntp" -> stringResource(Res.string.singbox_document_ntp_summary)
-        "certificate" -> stringResource(Res.string.singbox_document_certificate_summary)
-        "certificate_providers" -> stringResource(Res.string.singbox_document_certificate_providers_summary)
-        "network_namespaces" -> stringResource(Res.string.singbox_document_network_namespaces_summary)
-        "route" -> stringResource(Res.string.singbox_document_route_summary)
-        "http_clients" -> stringResource(Res.string.singbox_document_http_clients_summary)
-        "services" -> stringResource(Res.string.singbox_document_services_summary)
-        else -> when (document.category) {
-            SingBoxDocumentCategory.Runtime -> stringResource(Res.string.singbox_document_runtime_summary)
-            SingBoxDocumentCategory.Config -> stringResource(Res.string.singbox_document_custom_summary)
-            SingBoxDocumentCategory.Inbound -> stringResource(Res.string.inbound_full_json)
-        }
-    }
+private fun documentSummary(document: SingBoxDocument, entry: DocumentEntry?): String {
+    val description = stringResource(entry?.summary ?: when (document.category) {
+        SingBoxDocumentCategory.Runtime -> Res.string.singbox_document_runtime_summary
+        SingBoxDocumentCategory.Config -> Res.string.singbox_document_custom_summary
+        SingBoxDocumentCategory.Inbound -> Res.string.inbound_full_json
+    })
     return if (document.editable) {
         "${document.filename} · $description"
     } else {

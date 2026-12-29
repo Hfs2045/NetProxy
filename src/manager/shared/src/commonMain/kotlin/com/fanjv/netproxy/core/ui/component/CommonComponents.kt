@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -31,13 +32,31 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
-/**
- * 跨屏幕复用的通用小组件：返回按钮、模糊栏容器、状态标签。
- */
+@Composable
+internal fun SettingsIcon(icon: VariableSymbol) {
+    Icon(
+        imageVector = icon.toImageVector(),
+        contentDescription = null,
+        modifier = Modifier.padding(end = 6.dp),
+        tint = colorScheme.onBackground,
+    )
+}
+
+@Composable
+internal fun ExpansionChevron(expanded: Boolean, modifier: Modifier = Modifier) {
+    Icon(
+        imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+        contentDescription = null,
+        modifier = modifier.rotate(if (expanded) -90f else 90f),
+        tint = colorScheme.onSurfaceVariantActions,
+    )
+}
 
 /**
  * 详情页通用的顶栏返回按钮；在 RTL 布局下水平镜像图标。

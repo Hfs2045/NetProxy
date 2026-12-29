@@ -21,7 +21,7 @@ import com.fanjv.netproxy.core.ui.component.glassBackdrop
 import com.fanjv.netproxy.core.ui.component.groupedCardItems
 import com.fanjv.netproxy.core.ui.theme.AppThemeDefaults
 import com.fanjv.netproxy.core.ui.theme.keyColorOptions
-import com.fanjv.netproxy.feature.settings.presentation.SettingsIcon
+import com.fanjv.netproxy.core.ui.component.SettingsIcon
 import com.fanjv.netproxy.feature.settings.presentation.SettingsList
 import com.fanjv.netproxy.navigation.LocalNavigator
 import com.fanjv.netproxy.shared.resources.*
@@ -50,7 +50,7 @@ fun ThemeSettingsScreen(viewModel: ThemeControls) {
             add(CardItem("enabled") {
                 SwitchPreference(
                     title = stringResource(Res.string.settings_monet),
-                    startAction = { SettingsIcon(MiuixIcons.Symbol.Wallpaper) },
+                    startAction = { SettingsIcon(MiuixIcons.Symbol.ColorFilter) },
                     checked = theme.miuixMonet,
                     onCheckedChange = viewModel::setMiuixMonet,
                 )
@@ -128,7 +128,7 @@ private fun KeyColorPreference(keyColor: Int, onSelect: (Int) -> Unit) {
     GlassDropdownPreference(
         entry = DropdownEntry(colors),
         title = stringResource(Res.string.settings_key_color),
-        startAction = { SettingsIcon(MiuixIcons.Symbol.HighlighterPen) },
+        startAction = { SettingsIcon(MiuixIcons.Symbol.ColorPicker) },
         backdrop = glassBackdrop(LocalManagerBackdrop.current),
     )
 }
