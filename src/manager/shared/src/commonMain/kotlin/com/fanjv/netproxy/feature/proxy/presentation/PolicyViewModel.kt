@@ -408,11 +408,16 @@ class PolicyViewModel(
         if (current.speedTesting.isNotEmpty() || current.speedTestingMembers.isNotEmpty()) return
         val runtime = current.data.runtime ?: return
         if (!runtime.live) return
+        // 要用合并后的快照：runtimeAvailable 是在配置快照与运行帧合并时算出来的，
+        // 原始运行帧里这个字段恒为 false。
         // 同一个节点可能同时挂在多个组里，任意一组里有它就能测。
-        val node = runtime.groups.asSequence()
-            .flatMap { it.items.asSequence() }
-            .firstOrNull { it.tag == member }
-        if (node == null) return
+        val node = current.data.snapshot?.groups?.asSequence()
+            ?.flatMap { it.items.asSequence() }
+            ?.firstOrNull { it.tag == member }
+        if (node == null) {
+            postNotice(UiText.SharedResource(Res.string.speed_testing_unavailable), isError = true)
+            return
+        }
         if (!node.runtimeAvailable || node.type in policyGroupTypes || node.type == "block") {
             // 长按仍要有反馈，否则用户不知道这次为什么没反应。
             postNotice(UiText.SharedResource(Res.string.speed_testing_unavailable), isError = true)
