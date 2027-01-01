@@ -4732,6 +4732,98 @@
           }
         }
       }
+    },
+    "/egress/speedtest": {
+      "post": {
+        "tags": [
+          "网络活动"
+        ],
+        "operationId": "egressSpeedTest",
+        "summary": "对单个节点测带宽（Mbps）",
+        "description": "串行测速：临时把 selector 策略组切到目标成员 → 经本地 mixed 入站 127.0.0.1:7080 拉大文件 → 算 Mbps → 切回原成员。带宽不能并发测，同一时刻只跑一个任务。",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "core_started_at_millis": {
+                    "type": "integer"
+                  },
+                  "group_tag": {
+                    "type": "string"
+                  },
+                  "member_tag": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "core_started_at_millis",
+                  "member_tag"
+                ]
+              },
+              "example": {
+                "core_started_at_millis": 1790000000000,
+                "group_tag": "Auto",
+                "member_tag": "node-tag"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "节点带宽测速结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "schema": {
+                      "const": 1
+                    },
+                    "ok": {
+                      "const": true
+                    },
+                    "code": {
+                      "const": "egress.speed"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EgressSpeed"
+                    }
+                  },
+                  "required": [
+                    "schema",
+                    "ok",
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                },
+                "example": {
+                  "schema": 1,
+                  "ok": true,
+                  "code": "egress.speed",
+                  "message": "节点测速结果",
+                  "data": {
+                    "mbps": 85.3,
+                    "bytes": 67108864,
+                    "duration_ms": 6300
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6801,6 +6893,27 @@
         },
         "required": [
           "ip"
+        ]
+      },
+      "EgressSpeed": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mbps": {
+            "type": "number"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mbps"
         ]
       }
     },
