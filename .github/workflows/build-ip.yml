@@ -77,7 +77,7 @@ jobs:
           "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$SIGNED_APK" > /dev/null
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp "$SIGNED_APK" "$GITHUB_WORKSPACE/out/NetProxy.apk"
-          cp netproxyd/android-platform/build/dex/classes.dex "$GITHUB_WORKSPACE/out/classes.dex"
+          cp ../netproxyd/android-platform/build/dex/classes.dex "$GITHUB_WORKSPACE/out/classes.dex"
           ls -la "$GITHUB_WORKSPACE/out"
 
       - name: 上传 APK 与 dex
@@ -200,10 +200,13 @@ jobs:
           sed -i "s/^version=.*/version=${VERSION}-ip/;s/^versionCode=.*/versionCode=$COUNT/" base/module.prop
           cat base/module.prop
           # 与上游 package-module.sh / complete-module.sh 完全一致的打包方式：
-          #   XZ 9 压 bin/ 与 webroot，NetProxy.apk 与 module.prop 用 store（mx=0）
+          #   bin/sing-box、webroot、defaults 用 XZ 9 压；module.prop、NetProxy.apk、
+          #   bin/android-platform.dex 三个用 store（mx=0）——与上游 release 包一致。
           cd base
-          7z a -tzip -mm=XZ:d=64m -mx=9 "$GITHUB_WORKSPACE/$MODULE_NAME" . -x!'NetProxy.apk' -x!'module.prop'
+          7z a -tzip -mm=XZ:d=64m -mx=9 "$GITHUB_WORKSPACE/$MODULE_NAME" . \
+            -x!'NetProxy.apk' -x!'module.prop' -x!'bin/android-platform.dex'
           7z a -tzip -mx=0 "$GITHUB_WORKSPACE/$MODULE_NAME" module.prop
+          7z a -tzip -mx=0 "$GITHUB_WORKSPACE/$MODULE_NAME" bin/android-platform.dex
           7z a -tzip -mx=0 "$GITHUB_WORKSPACE/$MODULE_NAME" NetProxy.apk
           7z t "$GITHUB_WORKSPACE/$MODULE_NAME"
           ls -la "$GITHUB_WORKSPACE/$MODULE_NAME"
