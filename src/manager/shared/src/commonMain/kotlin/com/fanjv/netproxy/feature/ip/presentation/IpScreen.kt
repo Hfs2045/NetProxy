@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -155,20 +156,33 @@ private fun InfoRow(label: String, value: String) {
 @Composable
 private fun EgressSection(info: EgressInfo) {
     InfoSection("出口 IP") {
-        Text(
-            text = info.ip.ifEmpty { "—" },
-            color = MiuixTheme.colorScheme.onSurface,
-            style = MiuixTheme.textStyles.body1,
-        )
+        // 国旗 emoji 排在 IP 文本前面，同一行显示。
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (info.flag.isNotEmpty()) {
+                Text(
+                    text = info.flag,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    style = MiuixTheme.textStyles.body1,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+            Text(
+                text = info.ip.ifEmpty { "—" },
+                color = MiuixTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.body1,
+            )
+        }
         Spacer(modifier = Modifier.height(6.dp))
         val place = listOf(info.country, info.region, info.city)
             .filter { it.isNotEmpty() }
             .joinToString(" · ")
-        Text(
-            text = listOf(info.flag, place).filter { it.isNotEmpty() }.joinToString(" "),
-            color = MiuixTheme.colorScheme.onSurfaceSecondary,
-            style = MiuixTheme.textStyles.body2,
-        )
+        if (place.isNotEmpty()) {
+            Text(
+                text = place,
+                color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                style = MiuixTheme.textStyles.body2,
+            )
+        }
     }
 }
 

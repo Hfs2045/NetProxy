@@ -42,6 +42,7 @@ data class SpeedResult(
     val mbps: Double = 0.0,
     val bytes: Long = 0,
     @SerialName("duration_ms") val durationMs: Long = 0,
+    val source: String = "",
     val error: String = "",
 )
 

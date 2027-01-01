@@ -329,8 +329,9 @@ class PolicyViewModel(
                     val result = repository.speedTest(runtime.coreIdentity, group, member)
                     ensureActive()
                     val text = when {
-                        result.error.isNotEmpty() -> result.error
                         result.mbps > 0 -> "${result.mbps} Mbps"
+                        // 后端已把错误压成短句；再截断一次，避免撑破卡片。
+                        result.error.isNotEmpty() -> result.error.take(12)
                         else -> "测速失败"
                     }
                     mutable.update { it.copy(speeds = it.speeds + (member to text)) }

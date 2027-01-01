@@ -4813,7 +4813,8 @@
                   "data": {
                     "mbps": 85.3,
                     "bytes": 67108864,
-                    "duration_ms": 6300
+                    "duration_ms": 6300,
+                    "source": "cloudflare"
                   }
                 }
               }
@@ -6907,6 +6908,9 @@
           },
           "duration_ms": {
             "type": "integer"
+          },
+          "source": {
+            "type": "string"
           },
           "error": {
             "type": "string"
