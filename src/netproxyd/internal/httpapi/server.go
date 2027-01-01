@@ -347,7 +347,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mux.ServeHTTP(w, r)
 }
 
+// budgetResolver 可以在进入 handler 前按请求内容计算超时预算。
+//
+// 请求正文只能读取一次，resolver 若要读取必须自己把正文放回去。
+type budgetResolver func(*http.Request) time.Duration
+
 func (s *Server) route(pattern string, budget time.Duration, expensive bool, handler func(context.Context, *http.Request) (contract.Result, error)) {
+	s.routeWithBudget(pattern, budget, nil, expensive, handler)
+}
+
+// routeWithBudget 与 route 相同，但允许按请求内容动态决定超时预算。
+func (s *Server) routeWithBudget(pattern string, budget time.Duration, resolve budgetResolver, expensive bool, handler func(context.Context, *http.Request) (contract.Result, error)) {
 	// 校验用 POST 携带草稿，但不提交配置，应随请求取消。
 	mutation := !strings.HasPrefix(pattern, "GET ") && pattern != validateRoute
 	s.handle(pattern, func(w http.ResponseWriter, r *http.Request) {
@@ -377,7 +387,11 @@ func (s *Server) route(pattern string, budget time.Duration, expensive bool, han
 		if mutation {
 			parent = context.WithoutCancel(parent)
 		}
-		ctx, cancel := context.WithTimeout(parent, min(budget, maxOperationTime))
+		limit := budget
+		if resolve != nil {
+			limit = resolve(r)
+		}
+		ctx, cancel := context.WithTimeout(parent, min(limit, maxOperationTime))
 		defer cancel()
 		response, err := handler(ctx, r)
 		if err != nil {

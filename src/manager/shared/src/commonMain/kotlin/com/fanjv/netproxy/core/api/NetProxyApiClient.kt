@@ -30,6 +30,8 @@ fun moduleRequestTimeout(path: String, mutation: Boolean): Int = when {
     path == "/info" -> 5_000
     path == "/apps" -> 60_000
     !mutation -> 30_000
+    // 节点带宽测速按节点数量分批跑，整组可能要几分钟。
+    path == "/proxy/speedtest" -> 615_000
     path == "/catalog/update" || path.startsWith("/catalog/groups") -> 615_000
     else -> 135_000
 }
@@ -157,3 +159,4 @@ class NetProxyApiClient(
         }
     }
 }
+

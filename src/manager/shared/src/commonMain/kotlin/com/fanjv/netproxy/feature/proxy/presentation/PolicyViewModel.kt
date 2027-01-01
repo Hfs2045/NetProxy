@@ -350,10 +350,11 @@ class PolicyViewModel(
     }
 
     /**
-     * 对该策略组下所有节点并发测带宽。
+     * 对该策略组下所有节点测带宽。
      *
      * 后端用核心的 StartNetworkQualityTest 直接绑定出站（不经过策略组），
-     * 所以一批节点可以同时测，整组大概 10 秒跑完。
+     * 所以一批节点可以同时测。节点很多时按批串行调用，每批返回就立刻刷新，
+     * 避免整组一起等到最后，也避开单次请求的超时上限。
      */
     fun speedGroup(group: String) {
         val current = mutable.value
@@ -368,19 +369,23 @@ class PolicyViewModel(
         mutable.update { it.copy(notice = UiText.Empty, speedTesting = setOf(group)) }
         viewModelScope.launch {
             try {
-                val results = repository.speedTest(runtime.coreIdentity, group, members)
-                ensureActive()
-                val updated = mutable.value.speeds.toMutableMap()
-                results.forEach { result ->
-                    val text = when {
-                        result.mbps > 0 -> "${result.mbps} Mbps"
-                        // 后端已把错误压成短句；再截断一次，避免撑破卡片。
-                        result.error.isNotEmpty() -> result.error.take(12)
-                        else -> "测速失败"
+                for (batch in members.chunked(SPEED_BATCH_SIZE)) {
+                    ensureActive()
+                    val results = repository.speedTest(runtime.coreIdentity, group, batch)
+                    ensureActive()
+                    val updated = mutable.value.speeds.toMutableMap()
+                    results.forEach { result ->
+                        val text = when {
+                            // 核心给的是浮点带宽，直接显示会带一长串小数。
+                            result.mbps > 0 -> "${formatSpeed(result.mbps)} Mbps"
+                            // 后端已把错误压成短句，这里只兜底截断。
+                            result.error.isNotEmpty() -> result.error.take(16)
+                            else -> "测速失败"
+                        }
+                        updated[result.outbound] = text
                     }
-                    updated[result.outbound] = text
+                    mutable.update { it.copy(speeds = updated) }
                 }
-                mutable.update { it.copy(speeds = updated) }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -476,3 +481,16 @@ class PolicyViewModel(
 
     fun clearNotice() = mutable.update { it.copy(notice = UiText.Empty) }
 }
+
+/**
+ * 把测速带宽格式化成两位小数。
+ *
+ * 核心返回的是浮点带宽，直接拼接会显示成 "32.732812 Mbps" 这种一长串小数。
+ */
+internal fun formatSpeed(mbps: Double): String {
+    val rounded = Math.round(mbps * 100.0) / 100.0
+    return if (rounded == Math.floor(rounded)) rounded.toLong().toString() else rounded.toString()
+}
+
+/** 单次测速请求里的节点数。批次太大容易撞上请求超时，太小则拖慢整体。 */
+private const val SPEED_BATCH_SIZE = 10

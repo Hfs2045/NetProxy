@@ -4808,7 +4808,7 @@
         ],
         "operationId": "proxySpeedTest",
         "summary": "并发测一批节点的带宽（Mbps）",
-        "description": "用核心的 StartNetworkQualityTest 直接绑定出站（不经过策略组），所以多个节点可以真正并发测速。members 给出要测的节点标签；留空时测整组（自动排除策略组与 block）。结果按请求顺序返回，每个节点一项；失败的节点带 error 字段。",
+        "description": "用核心的 StartNetworkQualityTest 直接绑定出站（不经过策略组），所以多个节点可以真正并发测速。members 给出要测的节点标签；留空时测整组（自动排除策略组与 block）。结果按请求顺序返回，每个节点一项；失败的节点带 error 字段，error 是一句简短说明（如「测速超时」「出口被拒绝」「取不到测速源」），便于直接显示在卡片上。",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -7031,7 +7031,9 @@
             "type": "integer"
           },
           "error": {
-            "type": "string"
+            "type": "string",
+            "description": "测速失败原因，已压缩成一句简短说明",
+            "example": "测速超时"
           }
         },
         "required": [

@@ -199,7 +199,8 @@ private fun speedColor(value: String): Color = when {
             else -> if (MiuixTheme.isDynamicColor) colorScheme.error else Color(0xFFF05252)
         }
     }
-    else -> colorScheme.onSurfaceVariantActions
+    // 其余都是测速失败的说明文字，用错误色标出。
+    else -> if (MiuixTheme.isDynamicColor) colorScheme.error else Color(0xFFF05252)
 }
 
 @Composable
