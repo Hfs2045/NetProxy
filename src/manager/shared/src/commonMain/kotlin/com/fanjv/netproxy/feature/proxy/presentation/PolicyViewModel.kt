@@ -59,6 +59,8 @@ data class PolicyState(
     val speeds: Map<String, String> = emptyMap(),
     /** 正在测带宽的节点标签。 */
     val speedTesting: Set<String> = emptySet(),
+    /** 节点国家旗帜，key 是节点标签（provider/node 形式）。 */
+    val flags: Map<String, String> = emptyMap(),
 ) {
     val loading: Boolean get() = data.configured == null && !stale
     val live: Boolean get() = !stale && data.runtimeConfirmed && snapshot?.live == true
@@ -71,6 +73,9 @@ data class PolicyState(
         member.tag in tested -> "failed"
         else -> null
     }
+
+    /** 节点标题前面的国旗 emoji。没有查到时返回空串。 */
+    fun flagLabel(member: PolicyMember): String = flags[member.tag].orEmpty()
 
     /** 卡片右侧显示的测速文本。 */
     fun speedLabel(member: PolicyMember): String? = when {
@@ -143,6 +148,8 @@ class PolicyViewModel(
     private var runtimeRead: Job? = null
     private var visible = false
     private var visibilityGeneration = 0L
+    private var flagsJob: Job? = null
+    private var flagsLoaded = false
     private var runtimeRevision = 0L
     private var configuredEventRevision = ""
 
@@ -158,6 +165,7 @@ class PolicyViewModel(
             mutable.update { it.copy(data = it.data.copy(runtimeConfirmed = false), testing = emptySet()) }
             return
         }
+        loadFlags()
         val cold = mutable.value.data.configured == null
         if (!cold) {
             // 恢复前台时不能单靠同一会话重放的旧帧确认选中状态。
@@ -204,6 +212,31 @@ class PolicyViewModel(
     fun retry() {
         refreshConfig()
         refreshRuntime()
+    }
+
+    /**
+     * 加载节点国家旗帜。
+     *
+     * 后端按服务器 IP 查归属并缓存 24 小时，所以只在首次进入时拉一次；
+     * 失败不打扰用户（静默重试），旗子只是锦上添花。
+     */
+    private fun loadFlags() {
+        if (flagsLoaded || flagsJob?.isActive == true) return
+        flagsJob = viewModelScope.launch {
+            try {
+                val list = repository.flags()
+                ensureActive()
+                val map = list.mapNotNull { item ->
+                    if (item.flag.isEmpty()) null else item.tag to item.flag
+                }.toMap()
+                flagsLoaded = true
+                mutable.update { it.copy(flags = map) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                // 查不到旗帜不影响主功能，下次进入再试。
+            }
+        }
     }
 
     private fun refreshConfig() {

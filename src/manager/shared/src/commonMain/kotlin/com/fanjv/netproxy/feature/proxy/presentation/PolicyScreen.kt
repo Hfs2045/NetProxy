@@ -253,6 +253,7 @@ fun PolicyScreen(
                                 protocol = member.type.uppercase(),
                                 latency = state.latency(member),
                                 speed = state.speedLabel(member),
+                                flag = state.flagLabel(member),
                                 selected = state.selectedMember(group) == member.tag,
                                 enabled = state.canSelect(group, member),
                                 itemSize = cardSize,

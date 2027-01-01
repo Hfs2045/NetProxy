@@ -37,6 +37,17 @@ data class PolicyGroup(
     @SerialName("unavailable_providers") val unavailableProviders: List<String> = emptyList()
 )
 
+/** 单个节点的国家与旗帜信息，对应 `GET /api/v1/nodes/flags` 的一项。 */
+@Serializable
+data class NodeFlag(
+    val tag: String = "",
+    val server: String = "",
+    @SerialName("country_code") val countryCode: String = "",
+    val flag: String = "",
+    val country: String = "",
+    val error: String = "",
+)
+
 @Serializable
 data class SpeedResult(
     val mbps: Double = 0.0,
@@ -186,6 +197,14 @@ class PolicyRepository(
             put("group_tag", group)
         }, mutation = false)
     }
+
+    /**
+     * 读取所有节点的国家旗帜。
+     *
+     * 节点服务器地址来自 Catalog（不是 /policy-groups，那里没有 server），
+     * 后端按 IP 查归属并缓存 24 小时。
+     */
+    suspend fun flags(): List<NodeFlag> = client.read<List<NodeFlag>>("/nodes/flags")
 
     /** 对单个节点测带宽（Mbps）。后端串行：临时切节点 → 下载 → 切回原节点。 */
     suspend fun speedTest(identity: Long, group: String, member: String): SpeedResult =

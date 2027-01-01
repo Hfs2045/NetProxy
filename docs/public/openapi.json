@@ -4825,6 +4825,74 @@
           }
         }
       }
+    },
+    "/nodes/flags": {
+      "get": {
+        "tags": [
+          "节点"
+        ],
+        "operationId": "listNodeFlags",
+        "summary": "查询各节点所在国家与旗帜",
+        "description": "按节点服务器 IP 查询归属国家并返回 emoji 国旗。后端按服务器地址缓存 24 小时。",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "各节点的国家与旗帜",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "schema": {
+                      "const": 1
+                    },
+                    "ok": {
+                      "const": true
+                    },
+                    "code": {
+                      "const": "node.flags"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/NodeFlag"
+                      }
+                    }
+                  },
+                  "required": [
+                    "schema",
+                    "ok",
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                },
+                "example": {
+                  "schema": 1,
+                  "ok": true,
+                  "code": "node.flags",
+                  "message": "节点国家旗帜",
+                  "data": [
+                    {
+                      "tag": "default/node-a",
+                      "server": "example.com",
+                      "country_code": "JP",
+                      "flag": "🇯🇵",
+                      "country": "Japan"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6918,6 +6986,33 @@
         },
         "required": [
           "mbps"
+        ]
+      },
+      "NodeFlag": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tag": {
+            "type": "string"
+          },
+          "server": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": "string"
+          },
+          "flag": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag"
         ]
       }
     },

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ fun PolicyNodeCard(
     protocol: String,
     latency: String? = null,
     speed: String? = null,
+    flag: String? = null,
     selected: Boolean,
     enabled: Boolean,
     itemSize: Int,
@@ -105,6 +107,16 @@ fun PolicyNodeCard(
                 modifier = Modifier.height(titleHeight),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // 国旗 emoji 排在节点名前面。
+                if (!flag.isNullOrEmpty()) {
+                    Text(
+                        text = flag,
+                        color = colorScheme.onSurface,
+                        style = titleStyle,
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                }
                 Text(
                     text = title,
                     modifier = Modifier.weight(1f),
