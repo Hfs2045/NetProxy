@@ -48,12 +48,13 @@ data class NodeFlag(
     val error: String = "",
 )
 
+/** 单个节点的测速结果，对应 `POST /api/v1/proxy/speedtest` 的一项。 */
 @Serializable
 data class SpeedResult(
+    val outbound: String = "",
     val mbps: Double = 0.0,
-    val bytes: Long = 0,
-    @SerialName("duration_ms") val durationMs: Long = 0,
-    val source: String = "",
+    @SerialName("latency_ms") val latencyMs: Int = 0,
+    @SerialName("elapsed_ms") val elapsedMs: Long = 0,
     val error: String = "",
 )
 
@@ -206,11 +207,24 @@ class PolicyRepository(
      */
     suspend fun flags(): List<NodeFlag> = client.read<List<NodeFlag>>("/nodes/flags")
 
-    /** 对单个节点测带宽（Mbps）。后端串行：临时切节点 → 下载 → 切回原节点。 */
-    suspend fun speedTest(identity: Long, group: String, member: String): SpeedResult =
-        client.postTyped("/egress/speedtest", buildJsonObject {
+    /**
+     * 并发测一批节点的带宽（Mbps）。
+     *
+     * 后端用核心的 StartNetworkQualityTest，直接绑定出站，不经过策略组，
+     * 所以多个节点可以同时测。
+     */
+    suspend fun speedTest(
+        identity: Long,
+        group: String,
+        members: List<String>,
+        maxConcurrent: Int = 6,
+        maxRuntimeSeconds: Int = 8,
+    ): List<SpeedResult> =
+        client.postTyped("/proxy/speedtest", buildJsonObject {
             put("core_started_at_millis", identity)
             put("group_tag", group)
-            put("member_tag", member)
+            put("members", JsonArray(members.map { JsonPrimitive(it) }))
+            put("max_concurrent", maxConcurrent)
+            put("max_runtime_seconds", maxRuntimeSeconds)
         })
 }

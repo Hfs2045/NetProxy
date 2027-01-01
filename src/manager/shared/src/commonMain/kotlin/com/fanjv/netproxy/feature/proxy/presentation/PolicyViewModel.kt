@@ -80,7 +80,6 @@ data class PolicyState(
     /** 卡片右侧显示的测速文本。 */
     fun speedLabel(member: PolicyMember): String? = when {
         !live || !member.runtimeAvailable || member.type in policyGroupTypes || member.type == "block" -> null
-        member.tag in speedTesting -> "测速中…"
         else -> speeds[member.tag]
     }
 
@@ -342,7 +341,12 @@ class PolicyViewModel(
         job.start()
     }
 
-    /** 对该策略组下所有节点逐个测带宽（串行，一个一个跑）。 */
+    /**
+     * 对该策略组下所有节点并发测带宽。
+     *
+     * 后端用核心的 StartNetworkQualityTest 直接绑定出站（不经过策略组），
+     * 所以一批节点可以同时测，整组大概 10 秒跑完。
+     */
     fun speedGroup(group: String) {
         val current = mutable.value
         if (!visible || current.operating || current.speedTesting.isNotEmpty()) return
@@ -353,31 +357,30 @@ class PolicyViewModel(
             .filter { it.type !in policyGroupTypes && it.type != "block" }
             .map { it.tag }
         if (members.isEmpty()) return
-        mutable.update { it.copy(notice = UiText.Empty) }
+        mutable.update { it.copy(notice = UiText.Empty, speedTesting = setOf(group)) }
         viewModelScope.launch {
-            for (member in members) {
-                if (!visible) break
-                mutable.update { it.copy(speedTesting = setOf(member)) }
-                try {
-                    val result = repository.speedTest(runtime.coreIdentity, group, member)
-                    ensureActive()
+            try {
+                val results = repository.speedTest(runtime.coreIdentity, group, members)
+                ensureActive()
+                val updated = mutable.value.speeds.toMutableMap()
+                results.forEach { result ->
                     val text = when {
                         result.mbps > 0 -> "${result.mbps} Mbps"
                         // 后端已把错误压成短句；再截断一次，避免撑破卡片。
                         result.error.isNotEmpty() -> result.error.take(12)
                         else -> "测速失败"
                     }
-                    mutable.update { it.copy(speeds = it.speeds + (member to text)) }
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    ensureActive()
-                    mutable.update { it.copy(speeds = it.speeds + (member to "测速失败")) }
-                } finally {
-                    mutable.update { it.copy(speedTesting = it.speedTesting - member) }
+                    updated[result.outbound] = text
                 }
+                mutable.update { it.copy(speeds = updated) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ensureActive()
+                postNotice(error.toUiText(), isError = true)
+            } finally {
+                mutable.update { it.copy(speedTesting = emptySet()) }
             }
-            mutable.update { it.copy(speedTesting = emptySet()) }
         }
     }
 

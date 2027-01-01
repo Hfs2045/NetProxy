@@ -109,6 +109,7 @@ func newServer(options host.Options, config moduleconfig.APIConfig, onRoute func
 	s.registerActivity()
 	s.registerEgress()
 	s.registerFlags()
+	s.registerSpeed()
 	s.route("GET /api/v1/tailscale", 5*time.Second, true, s.tailscale)
 	s.route("POST /api/v1/tailscale/session", 2*time.Minute, false, s.tailscale)
 	s.route("DELETE /api/v1/tailscale/session", 20*time.Second, false, s.tailscale)

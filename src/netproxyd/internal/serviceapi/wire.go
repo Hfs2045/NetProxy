@@ -23,6 +23,18 @@ func (wireCodec) Marshal(value any) ([]byte, error) {
 		output = appendString(output, 1, message.ID)
 	case *urlTestRequest:
 		output = appendString(output, 1, message.Outbound)
+	case *networkQualityTestRequest:
+		output = appendString(output, 1, message.ConfigURL)
+		output = appendString(output, 2, message.OutboundTag)
+		if message.Serial {
+			output = appendVarint(output, 3, 1)
+		}
+		if message.MaxRuntimeSeconds > 0 {
+			output = appendVarint(output, 4, uint64(message.MaxRuntimeSeconds))
+		}
+		if message.HTTP3 {
+			output = appendVarint(output, 5, 1)
+		}
 	case *statusRequest:
 		output = appendVarint(output, 1, uint64(message.Interval))
 	default:
@@ -47,6 +59,8 @@ func (wireCodec) Unmarshal(content []byte, value any) error {
 		return decodeGroups(content, message)
 	case *outboundsResponse:
 		return decodeOutbounds(content, message)
+	case *NetworkQualityTestProgress:
+		return decodeNetworkQualityTestProgress(content, message)
 	default:
 		return fmt.Errorf("unsupported Service API response %T", value)
 	}
@@ -293,6 +307,54 @@ func decodeGroupItem(content []byte, message *GroupItem) error {
 				message.URLTestDelay = int32(value)
 			}
 			return length, err
+		default:
+			return 0, nil
+		}
+	})
+}
+
+// decodeNetworkQualityTestProgress 解码网络质量测试的进度帧。
+func decodeNetworkQualityTestProgress(content []byte, message *NetworkQualityTestProgress) error {
+	return consumeFields(content, func(number protowire.Number, wireType protowire.Type, field []byte) (int, error) {
+		switch number {
+		case 9:
+			// error 是字符串。
+			value, length, err := consumeString(field, wireType)
+			if err != nil {
+				return length, err
+			}
+			message.Error = value
+			return length, nil
+		case 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12:
+			value, length, err := consumeVarint(field, wireType)
+			if err != nil {
+				return length, err
+			}
+			switch number {
+			case 1:
+				message.Phase = int32(value)
+			case 2:
+				message.DownloadCapacity = int64(value)
+			case 3:
+				message.UploadCapacity = int64(value)
+			case 4:
+				message.DownloadRPM = int32(value)
+			case 5:
+				message.UploadRPM = int32(value)
+			case 6:
+				message.IdleLatencyMs = int32(value)
+			case 7:
+				message.ElapsedMs = int64(value)
+			case 8:
+				message.IsFinal = value != 0
+			case 10:
+				message.DownloadCapacityAccuracy = int32(value)
+			case 11:
+				message.UploadCapacityAccuracy = int32(value)
+			case 12:
+				message.DownloadRPMAccuracy = int32(value)
+			}
+			return length, nil
 		default:
 			return 0, nil
 		}

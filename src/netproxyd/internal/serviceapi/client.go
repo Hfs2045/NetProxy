@@ -29,6 +29,7 @@ const (
 	methodSubscribeGroups     = "/daemon.StartedService/SubscribeGroups"
 	methodSubscribeOutbounds  = "/daemon.StartedService/SubscribeOutbounds"
 	methodCloseAllConnections = "/daemon.StartedService/CloseAllConnections"
+	methodNetworkQualityTest = "/daemon.StartedService/StartNetworkQualityTest"
 	minimumAPIVersion         = 1
 )
 
@@ -126,6 +127,31 @@ type selectOutboundRequest struct {
 	Outbound string
 }
 type urlTestRequest struct{ Outbound string }
+
+// networkQualityTestRequest 对应 daemon 的 NetworkQualityTestRequest。
+type networkQualityTestRequest struct {
+	ConfigURL         string
+	OutboundTag       string
+	Serial            bool
+	MaxRuntimeSeconds int32
+	HTTP3             bool
+}
+
+// NetworkQualityTestProgress 对应 daemon 的 NetworkQualityTestProgress。
+type NetworkQualityTestProgress struct {
+	Phase                    int32
+	DownloadCapacity         int64
+	UploadCapacity           int64
+	DownloadRPM              int32
+	UploadRPM                int32
+	IdleLatencyMs            int32
+	ElapsedMs                int64
+	IsFinal                  bool
+	Error                    string
+	DownloadCapacityAccuracy int32
+	UploadCapacityAccuracy   int32
+	DownloadRPMAccuracy      int32
+}
 type groupsResponse struct{ Groups []Group }
 type outboundsResponse struct{ Outbounds []GroupItem }
 
@@ -154,7 +180,8 @@ func New(address string, secret string) (*Client, error) {
 		baseURL: strings.TrimRight(serverURL.String(), "/"),
 		secret:  secret,
 		httpClient: &http.Client{
-			Transport:     &http.Transport{MaxIdleConns: 4, MaxIdleConnsPerHost: 4, IdleConnTimeout: 30 * time.Second},
+			// 并发测速会同时开多条流式连接，空闲池要留得够用。
+			Transport:     &http.Transport{MaxIdleConns: 16, MaxIdleConnsPerHost: 16, IdleConnTimeout: 30 * time.Second},
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 	}, nil
@@ -289,6 +316,34 @@ func (c *Client) Select(ctx context.Context, group string, outbound string) erro
 
 func (c *Client) URLTest(ctx context.Context, outbound string) error {
 	return c.invoke(ctx, methodURLTest, &urlTestRequest{Outbound: outbound}, &emptyMessage{})
+}
+
+// NetworkQualityTest 对指定出站做网络质量测试（下载带宽、延迟）。
+//
+// outboundTag 直接绑定出站，不经过策略组，所以多个节点可以同时测。
+// 进度帧通过 consume 逐条回调，最后一帧 IsFinal 为 true。
+func (c *Client) NetworkQualityTest(
+	ctx context.Context,
+	outboundTag string,
+	configURL string,
+	maxRuntime time.Duration,
+	consume func(NetworkQualityTestProgress) error,
+) error {
+	if consume == nil {
+		return errors.New("Service API network quality consumer is nil")
+	}
+	request := &networkQualityTestRequest{
+		ConfigURL:         configURL,
+		OutboundTag:       outboundTag,
+		MaxRuntimeSeconds: int32(maxRuntime / time.Second),
+	}
+	return c.subscribe(ctx, methodNetworkQualityTest, request, func(content []byte) error {
+		var progress NetworkQualityTestProgress
+		if err := (wireCodec{}).Unmarshal(content, &progress); err != nil {
+			return err
+		}
+		return consume(progress)
+	})
 }
 
 func (c *Client) CloseAllConnections(ctx context.Context) error {
