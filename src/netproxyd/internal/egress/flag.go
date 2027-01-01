@@ -25,11 +25,12 @@ const (
 	// flagTTL 服务器地址到国家代码的缓存时长。
 	flagTTL = 24 * time.Hour
 	// flagLookupTimeout 单个 IP 的国家查询超时。
-	flagLookupTimeout = 8 * time.Second
+	flagLookupTimeout = 6 * time.Second
 	// flagMaxBody 单次应答上限。
 	flagMaxBody = 64 << 10
 	// flagMaxWorkers 并发查询数。IP 查询很轻，可以并发。
-	flagMaxWorkers = 6
+	// 一百多个节点去重后通常只剩三四十个地址，这里留够并发。
+	flagMaxWorkers = 16
 )
 
 // FlagInfo 是一个节点的国家信息。
@@ -83,15 +84,65 @@ func FlagLookup(ctx context.Context, ip string) (string, string, error) {
 	return code, country, nil
 }
 
-// queryFlag 请求 ipwho.is 的单 IP 接口。
+// flagSource 是一个按 IP 查国家的服务。
+type flagSource struct {
+	name string
+	// url 是服务前缀，IP 拼在后面。
+	url string
+	// suffix 接在 IP 之后（ipapi.co 需要 /json/ 后缀）。
+	suffix string
+	parse  func(body []byte) (string, string, error)
+}
+
+// flagSources 按顺序尝试的归属查询源。
+//
+// 单个源偶尔会超时或限流，所以像 IP 页那样多备几个，
+// 前一个失败就换下一个。
+var flagSources = []flagSource{
+	{name: "ipwho.is", url: "https://ipwho.is/", parse: parseFlagIPWho},
+	{name: "ipapi.co", url: "https://ipapi.co/", suffix: "/json/", parse: parseFlagIPAPICo},
+}
+
+// queryFlag 并发查询各归属源，谁先回有效结果就用谁。
 func queryFlag(ctx context.Context, ip string) (string, string, error) {
-	target := "https://ipwho.is/" + url.PathEscape(ip)
+	type answer struct {
+		code    string
+		country string
+		err     error
+	}
+	results := make(chan answer, len(flagSources))
+	for _, item := range flagSources {
+		go func(item flagSource) {
+			code, country, err := queryFlagSource(ctx, item, ip)
+			results <- answer{code: code, country: country, err: err}
+		}(item)
+	}
+	var last error
+	for left := len(flagSources); left > 0; left-- {
+		result := <-results
+		if result.err != nil {
+			last = result.err
+			continue
+		}
+		return result.code, result.country, nil
+	}
+	if last == nil {
+		last = errors.New("查询失败")
+	}
+	return "", "", last
+}
+
+// queryFlagSource 请求单个归属源并解析结果。
+func queryFlagSource(ctx context.Context, item flagSource, ip string) (string, string, error) {
+	target := item.url + url.PathEscape(ip) + item.suffix
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return "", "", err
 	}
 	request.Header.Set("User-Agent", userAgent)
 	request.Header.Set("Accept", "application/json")
+	// ipapi.co 用 Accept 头筛格式，缺省会返回 406。
+	request.Header.Set("Accept-Language", "en")
 	client := &http.Client{Timeout: flagLookupTimeout}
 	response, err := client.Do(request)
 	if err != nil {
@@ -106,17 +157,19 @@ func queryFlag(ctx context.Context, ip string) (string, string, error) {
 	if err != nil && length == 0 {
 		return "", "", errors.New("应答为空")
 	}
+	return item.parse(body[:length])
+}
+
+// parseFlagIPWho 解析 ipwho.is 的应答。
+func parseFlagIPWho(body []byte) (string, string, error) {
 	// ipwho.is 返回的字段很多，这里只取需要的几个，避免因多余字段解析失败。
 	var payload struct {
 		Success     *bool  `json:"success"`
 		Message     string `json:"message"`
 		Country     string `json:"country"`
 		CountryCode string `json:"country_code"`
-		Flag        *struct {
-			Emoji string `json:"emoji"`
-		} `json:"flag"`
 	}
-	if err := json.Unmarshal(body[:length], &payload); err != nil {
+	if err := json.Unmarshal(body, &payload); err != nil {
 		return "", "", fmt.Errorf("解析应答失败: %w", err)
 	}
 	// ipwho.is 查不到时也返回 200，必须看 success 字段。
@@ -127,11 +180,44 @@ func queryFlag(ctx context.Context, ip string) (string, string, error) {
 		}
 		return "", "", errors.New(message)
 	}
-	code := strings.ToUpper(strings.TrimSpace(payload.CountryCode))
+	return normalizeCountry(payload.CountryCode, payload.Country)
+}
+
+// parseFlagIPAPICo 解析 ipapi.co 的应答。
+func parseFlagIPAPICo(body []byte) (string, string, error) {
+	// ipapi.co 的 country 是两位代码，country_name 才是国名。
+	var payload struct {
+		Error      *struct {
+			Info string `json:"info"`
+		} `json:"error"`
+		Country     string `json:"country"`
+		CountryName string `json:"country_name"`
+		CountryCode string `json:"country_code"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return "", "", fmt.Errorf("解析应答失败: %w", err)
+	}
+	if payload.Error != nil {
+		message := strings.TrimSpace(payload.Error.Info)
+		if message == "" {
+			message = "查询失败"
+		}
+		return "", "", errors.New(message)
+	}
+	code := payload.CountryCode
+	if code == "" {
+		code = payload.Country
+	}
+	return normalizeCountry(code, payload.CountryName)
+}
+
+// normalizeCountry 校验国家代码并归一化。
+func normalizeCountry(code, country string) (string, string, error) {
+	code = strings.ToUpper(strings.TrimSpace(code))
 	if len(code) != 2 {
 		return "", "", errors.New("国家代码无效")
 	}
-	return code, strings.TrimSpace(payload.Country), nil
+	return code, strings.TrimSpace(country), nil
 }
 
 // ResolveServerIP 把节点服务器地址解析成 IP。
@@ -148,6 +234,9 @@ func ResolveServerIP(ctx context.Context, server string) (string, error) {
 	if net.ParseIP(server) != nil {
 		return server, nil
 	}
+	if !plausibleHostname(server) {
+		return "", errors.New("不是有效地址")
+	}
 	resolver := &net.Resolver{}
 	addresses, err := resolver.LookupIPAddr(ctx, server)
 	if err != nil {
@@ -162,6 +251,51 @@ func ResolveServerIP(ctx context.Context, server string) (string, error) {
 		return addresses[0].IP.String(), nil
 	}
 	return "", fmt.Errorf("%s 没有可用地址", server)
+}
+
+// plausibleHostname 判断字符串是否像主机名。
+//
+// 有些订阅把注册机构名（如 "LLC"、"Inc."）或街道地址写进 server 字段，
+// 这些值不能拿去 DNS 解析，否则会被解析到无关的地址，标出错误的国家。
+func plausibleHostname(server string) bool {
+	if server == "" || len(server) > 253 {
+		return false
+	}
+	// 必须有根标签，且每一段都像域名标签。
+	labels := strings.Split(server, ".")
+	if len(labels) < 2 {
+		return false
+	}
+	for _, label := range labels {
+		if label == "" || len(label) > 63 {
+			return false
+		}
+		for index := 0; index < len(label); index++ {
+			char := label[index]
+			switch {
+			case char >= 'a' && char <= 'z':
+			case char >= 'A' && char <= 'Z':
+			case char >= '0' && char <= '9':
+			case char == '-' || char == '_':
+			default:
+				return false
+			}
+		}
+	}
+	// 顶级标签必须是字母，不含空格也不像街道地址。
+	top := labels[len(labels)-1]
+	if len(top) < 2 {
+		return false
+	}
+	for index := 0; index < len(top); index++ {
+		char := top[index]
+		if char < 'A' || char > 'Z' {
+			if char < 'a' || char > 'z' {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // FlagFromCode 用两位国家代码拼出 emoji 国旗。

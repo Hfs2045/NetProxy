@@ -222,18 +222,26 @@ class PolicyViewModel(
     private fun loadFlags() {
         if (flagsLoaded || flagsJob?.isActive == true) return
         flagsJob = viewModelScope.launch {
-            try {
-                val list = repository.flags()
-                ensureActive()
-                val map = list.mapNotNull { item ->
-                    if (item.flag.isEmpty()) null else item.tag to item.flag
-                }.toMap()
-                flagsLoaded = true
-                mutable.update { it.copy(flags = map) }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                // 查不到旗帜不影响主功能，下次进入再试。
+            var attempt = 0
+            while (true) {
+                try {
+                    val list = repository.flags()
+                    ensureActive()
+                    val map = list.mapNotNull { item ->
+                        if (item.flag.isEmpty()) null else item.tag to item.flag
+                    }.toMap()
+                    flagsLoaded = true
+                    mutable.update { it.copy(flags = map) }
+                    return@launch
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    // 查不到旗帜不影响主功能。最多重试两次，之后等下次进入页面再试。
+                    if (attempt >= 2) return@launch
+                    attempt++
+                    kotlinx.coroutines.delay(3000L * attempt)
+                    ensureActive()
+                }
             }
         }
     }

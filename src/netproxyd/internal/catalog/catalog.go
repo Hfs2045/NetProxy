@@ -72,6 +72,9 @@ type ScanOptions struct {
 	GroupID     string
 	// ProviderTags limits node reads by resource name; nil preserves the full scan.
 	ProviderTags map[string]bool
+	// RawServers keeps the real server address instead of the masked one.
+	// Only for local lookups such as country flags; never expose it through the public API.
+	RawServers bool
 }
 
 type RuntimeResult struct {
@@ -108,7 +111,11 @@ func Scan(ctx context.Context, options ScanOptions) ([]GroupSnapshot, error) {
 		nodes := []provider.NodeSummary{}
 		count := group.Metadata.NodeCount
 		if options.WithNodes {
-			nodes, err = provider.InspectFile(ctx, group.ProviderPath, count)
+			if options.RawServers {
+				nodes, err = provider.InspectFileRaw(ctx, group.ProviderPath, count)
+			} else {
+				nodes, err = provider.InspectFile(ctx, group.ProviderPath, count)
+			}
 			if err != nil {
 				return nil, fmt.Errorf("读取分组 %s Provider: %w", group.ID, err)
 			}
@@ -386,3 +393,4 @@ func runtimeProviders(groups []*loadedGroup) []option.Provider {
 	}
 	return items
 }
+
