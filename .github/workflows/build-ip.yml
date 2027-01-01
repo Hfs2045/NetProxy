@@ -4,6 +4,19 @@ name: 构建 IP 页分支（仅 Android + netproxyd）
 # 所以这里自己生成签名密钥，并跳过上游的 release/verify 流程。
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "是否发布 Release"
+        type: boolean
+        default: false
+      tag:
+        description: "Release 标签"
+        type: string
+        default: "v9.2.7-ip.4"
+      release_name:
+        description: "Release 标题"
+        type: string
+        default: "NetProxy v9.2.7-ip（IP 页 + 节点国旗 + 并发带宽测速）"
   push:
     branches: [feat/ip-page]
 
@@ -219,3 +232,35 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           overwrite: true
+
+
+  release:
+    name: 发布 Release
+    needs: [package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # 手工触发时才发；自动 push 不发，避免每次提交都产生一个 tag。
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    permissions:
+      contents: write
+    steps:
+      - name: 拉取源码
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 下载模块 ZIP
+        uses: actions/download-artifact@v8
+        with:
+          name: module-package
+          path: artifacts
+
+      - name: 发布 Release 并上传模块包
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: ${{ inputs.release_name }}
+          body_path: release-notes.md
+          draft: false
+          prerelease: true
+          files: artifacts/NetProxy_*_android_arm64.zip
