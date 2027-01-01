@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/catalog"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/contract"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/egress"
-	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/host"
 )
 
 // registerFlags 注册节点国家旗帜查询。
@@ -24,7 +24,9 @@ func (s *Server) nodeFlags(ctx context.Context, r *http.Request) (contract.Resul
 	if _, err := resourceQuery(r); err != nil {
 		return contract.Result{}, err
 	}
-	groups, err := host.ReadNodes(ctx, s.options, "")
+	groups, err := catalog.Scan(ctx, catalog.ScanOptions{
+		Root: s.options.CatalogRoot, Type: "all", ProgressDir: s.options.ProgressDir, WithNodes: true,
+	})
 	if err != nil {
 		return contract.Result{}, err
 	}
