@@ -97,6 +97,8 @@
     <string name="node_test_current_group_speed">Проверить скорость группы</string>
 
     <string name="speed_testing">Идёт тест скорости (Mbps)</string>
+    <string name="speed_testing_node">Идёт тест скорости: {0}</string>
+    <string name="speed_testing_unavailable">Этот узел сейчас нельзя протестировать</string>
     <string name="node_display_settings">Настройки отображения</string>
     <string name="node_layout_style">Вид списка</string>
     <string name="node_layout_tabs">Вкладки групп</string>

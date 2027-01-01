@@ -258,6 +258,11 @@ fun PolicyScreen(
                                 enabled = state.canSelect(group, member),
                                 itemSize = cardSize,
                                 onClick = { viewModel.select(group.tag, member.tag) },
+                                onLongClick = {
+                                    viewModel.speedMember(group.tag, member.tag)
+                                },
+                                longClickEnabled = state.canLongPressSpeed,
+                                speedTesting = state.isSpeedTesting(member),
                             )
                         }
                     }

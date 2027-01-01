@@ -105,6 +105,8 @@
     <string name="node_test_current_group_speed">测试本组速度</string>
 
     <string name="speed_testing">正在测速（Mbps）</string>
+    <string name="speed_testing_node">正在测速：{0}</string>
+    <string name="speed_testing_unavailable">该节点当前无法测速</string>
     <string name="node_display_settings">显示设置</string>
     <string name="node_layout_style">布局样式</string>
     <string name="node_layout_tabs">分组标签页</string>

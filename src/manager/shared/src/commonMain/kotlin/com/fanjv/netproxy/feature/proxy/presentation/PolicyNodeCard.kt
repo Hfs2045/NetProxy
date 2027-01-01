@@ -49,7 +49,11 @@ fun PolicyNodeCard(
     enabled: Boolean,
     itemSize: Int,
     onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null
+    onLongClick: (() -> Unit)? = null,
+    // 长按测速独立于能否选中：节点可能不可选，但仍然可以测带宽。
+    longClickEnabled: Boolean = true,
+    // 该节点正在测带宽，此时显示进度圈而不是文字。
+    speedTesting: Boolean = false,
 ) {
     val cornerRadius = when (itemSize) {
         1 -> 12.dp
@@ -97,7 +101,7 @@ fun PolicyNodeCard(
         insideMargin = PaddingValues(0.dp),
         selected = selected,
         onClick = if (enabled) onClick else null,
-        onLongPress = if (enabled) onLongClick else null,
+        onLongPress = if (longClickEnabled) onLongClick else null,
     ) {
         Column(modifier = Modifier
             .fillMaxWidth()
@@ -151,7 +155,14 @@ fun PolicyNodeCard(
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
-                if (speed != null) {
+                if (speedTesting) {
+                    val label = stringResource(Res.string.speed_testing)
+                    CircularProgressIndicator(
+                        modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = label },
+                        size = 12.dp,
+                        strokeWidth = 1.5.dp,
+                    )
+                } else if (speed != null) {
                     Text(
                         text = speed,
                         modifier = Modifier.padding(start = 8.dp),

@@ -97,6 +97,8 @@
     <string name="node_test_current_group_speed">Testar velocidade do grupo</string>
 
     <string name="speed_testing">Teste de velocidade (Mbps) em curso</string>
+    <string name="speed_testing_node">Teste de velocidade em curso: {0}</string>
+    <string name="speed_testing_unavailable">Este nó não pode ser testado agora</string>
     <string name="node_display_settings">Definições de apresentação</string>
     <string name="node_layout_style">Disposição</string>
     <string name="node_layout_tabs">Separadores de grupo</string>

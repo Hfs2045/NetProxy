@@ -10,6 +10,7 @@ import com.fanjv.netproxy.feature.proxy.data.PolicyGroup
 import com.fanjv.netproxy.feature.proxy.data.PolicyMember
 import com.fanjv.netproxy.feature.proxy.data.PolicyRepository
 import com.fanjv.netproxy.feature.proxy.data.PolicySnapshot
+import com.fanjv.netproxy.feature.proxy.data.SpeedResult
 import com.fanjv.netproxy.core.config.policyGroupTypes
 import com.fanjv.netproxy.feature.proxy.data.withRuntime
 import kotlin.time.Duration.Companion.minutes
@@ -57,8 +58,10 @@ data class PolicyState(
     val tested: Set<String> = emptySet(),
     /** 节点带宽测速结果，key 是 member.tag，value 是显示文本（如 "85.3 Mbps"）。 */
     val speeds: Map<String, String> = emptyMap(),
-    /** 正在测带宽的节点标签。 */
+    /** 正在整组测带宽的策略组标签。 */
     val speedTesting: Set<String> = emptySet(),
+    /** 正在单独测带宽的节点标签。 */
+    val speedTestingMembers: Set<String> = emptySet(),
     /** 节点国家旗帜，key 是节点标签（provider/node 形式）。 */
     val flags: Map<String, String> = emptyMap(),
 ) {
@@ -83,7 +86,15 @@ data class PolicyState(
         else -> speeds[member.tag]
     }
 
-    fun canSpeedTest(group: PolicyGroup?): Boolean = live && !operating && speedTesting.isEmpty() &&
+    /** 这个节点是否正在测带宽。 */
+    fun isSpeedTesting(member: PolicyMember): Boolean = member.tag in speedTestingMembers
+
+    /** 长按是否可用。不满足测速条件时也要长按，以便给出提示。 */
+    val canLongPressSpeed: Boolean
+        get() = live && !operating && speedTesting.isEmpty() && speedTestingMembers.isEmpty()
+
+    fun canSpeedTest(group: PolicyGroup?): Boolean = live && !operating &&
+        speedTesting.isEmpty() && speedTestingMembers.isEmpty() &&
         group != null && group.items.any { it.runtimeAvailable && it.type !in policyGroupTypes && it.type != "block" }
 
     fun canTest(group: PolicyGroup?): Boolean = live && !operating && group != null && group.tag !in testing &&
@@ -373,18 +384,7 @@ class PolicyViewModel(
                     ensureActive()
                     val results = repository.speedTest(runtime.coreIdentity, group, batch)
                     ensureActive()
-                    val updated = mutable.value.speeds.toMutableMap()
-                    results.forEach { result ->
-                        val text = when {
-                            // 核心给的是浮点带宽，直接显示会带一长串小数。
-                            result.mbps > 0 -> "${formatSpeed(result.mbps)} Mbps"
-                            // 后端已把错误压成短句，这里只兜底截断。
-                            result.error.isNotEmpty() -> result.error.take(16)
-                            else -> "测速失败"
-                        }
-                        updated[result.outbound] = text
-                    }
-                    mutable.update { it.copy(speeds = updated) }
+                    applySpeedResults(results)
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -395,6 +395,64 @@ class PolicyViewModel(
                 mutable.update { it.copy(speedTesting = emptySet()) }
             }
         }
+    }
+
+    /**
+     * 只测一个节点的带宽。
+     *
+     * 长按节点卡片触发，只跑这一个出站，几秒就能出结果。
+     */
+    fun speedMember(group: String, member: String) {
+        val current = mutable.value
+        if (!visible || current.operating) return
+        if (current.speedTesting.isNotEmpty() || current.speedTestingMembers.isNotEmpty()) return
+        val runtime = current.data.runtime ?: return
+        if (!runtime.live) return
+        // 同一个节点可能同时挂在多个组里，任意一组里有它就能测。
+        val node = runtime.groups.asSequence()
+            .flatMap { it.items.asSequence() }
+            .firstOrNull { it.tag == member }
+        if (node == null) return
+        if (!node.runtimeAvailable || node.type in policyGroupTypes || node.type == "block") {
+            // 长按仍要有反馈，否则用户不知道这次为什么没反应。
+            postNotice(UiText.SharedResource(Res.string.speed_testing_unavailable), isError = true)
+            return
+        }
+        mutable.update {
+            it.copy(notice = UiText.Empty, speedTestingMembers = setOf(node.tag))
+        }
+        // 告诉用户这次测的是哪个节点，顺便说明长按卡片即可单独测速。
+        postNotice(UiText.SharedResource(Res.string.speed_testing_node, listOf(node.displayName)))
+        viewModelScope.launch {
+            try {
+                val results = repository.speedTest(runtime.coreIdentity, group, listOf(node.tag))
+                ensureActive()
+                applySpeedResults(results)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ensureActive()
+                postNotice(error.toUiText(), isError = true)
+            } finally {
+                mutable.update { it.copy(speedTestingMembers = emptySet()) }
+            }
+        }
+    }
+
+    /** 把一批测速结果写回界面。 */
+    private fun applySpeedResults(results: List<SpeedResult>) {
+        val updated = mutable.value.speeds.toMutableMap()
+        results.forEach { result ->
+            val text = when {
+                // 核心给的是浮点带宽，直接显示会带一长串小数。
+                result.mbps > 0 -> "${formatSpeed(result.mbps)} Mbps"
+                // 后端已把错误压成短句，这里只兜底截断。
+                result.error.isNotEmpty() -> result.error.take(16)
+                else -> "测速失败"
+            }
+            updated[result.outbound] = text
+        }
+        mutable.update { it.copy(speeds = updated) }
     }
 
     fun deleteGroup(tag: String, type: String) {
