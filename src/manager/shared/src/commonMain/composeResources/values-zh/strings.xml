@@ -1,4 +1,5 @@
 <resources>
+    <string name="ip_info">IP</string>
     <string name="search">搜索应用</string>
     <string name="search_no_results">没有匹配的应用</string>
     <string name="proxies">代理</string>

@@ -20,6 +20,8 @@ import com.fanjv.netproxy.feature.catalog.presentation.subscriptions.Subscriptio
 import com.fanjv.netproxy.feature.dashboard.presentation.CatalogDashboardViewModel
 import com.fanjv.netproxy.feature.inbound.data.InboundRepository
 import com.fanjv.netproxy.feature.inbound.presentation.InboundViewModel
+import com.fanjv.netproxy.feature.ip.data.EgressRepository
+import com.fanjv.netproxy.feature.ip.presentation.IpViewModel
 import com.fanjv.netproxy.feature.kernel.presentation.SingBoxConfigViewModel
 import com.fanjv.netproxy.feature.logs.data.ModuleLogRepository
 import com.fanjv.netproxy.feature.logs.presentation.LogsViewModel
@@ -49,6 +51,7 @@ class NetProxyViewModelFactory(
     private val policy = PolicyRepository(api, config)
     private val activity = ActivityRepository(api, config)
     private val packages = AppPackageRepository(api)
+    private val egress = EgressRepository(api)
 
     internal fun dashboard() = CatalogDashboardViewModel(service)
     internal fun nodes() = CatalogNodesViewModel(nodes)
@@ -67,4 +70,5 @@ class NetProxyViewModelFactory(
     internal fun requests() = RequestsViewModel(activity)
     internal fun usage() = UsageViewModel(activity)
     internal fun logs() = LogsViewModel(logs)
+    internal fun ip() = IpViewModel(egress)
 }

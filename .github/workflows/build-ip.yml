@@ -1,0 +1,218 @@
+name: 构建 IP 页分支（仅 Android + netproxyd）
+
+# 只给这个分支用。fork 用不了上游的 fixed-keystore secrets，
+# 所以这里自己生成签名密钥，并跳过上游的 release/verify 流程。
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/ip-page]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: 构建 APK 与 dex
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: 拉取源码
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: 配置 JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: 配置 Gradle 缓存
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: 确认 Android SDK 组件
+        shell: bash
+        run: |
+          if [ ! -f "$ANDROID_HOME/platforms/android-37.2/android.jar" ] || \
+             [ ! -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+              'platforms;android-37.2' 'build-tools;37.0.0' --channel=1
+          fi
+
+      - name: 构建 Release APK 与 android-platform dex
+        shell: bash
+        working-directory: src/manager
+        env:
+          MANAGER_VERSION: 9.2.7
+        run: |
+          set -euo pipefail
+          SHA="$(git rev-parse --short=7 HEAD)"
+          COUNT="$(git rev-list --count HEAD)"
+          printf 'BUILD_ID=%s\nCOMMIT_COUNT=%s\n' "$SHA" "$COUNT" >> "$GITHUB_ENV"
+          ./gradlew :android:assembleRelease :android-platform:assembleDex \
+            -PnetproxyManagerCi=true \
+            -PnetproxyManagerBuildId="$SHA" \
+            -PnetproxyManagerVersion="$MANAGER_VERSION" \
+            --build-cache --parallel --no-daemon
+
+      - name: 生成自己的签名密钥并签名
+        shell: bash
+        working-directory: src/manager
+        run: |
+          set -euo pipefail
+          umask 077
+          KEYSTORE="$RUNNER_TEMP/netproxy-custom.jks"
+          UNSIGNED_APK="android/build/outputs/apk/release/android-release-unsigned.apk"
+          SIGNED_APK="$RUNNER_TEMP/NetProxy.apk"
+          keytool -genkeypair -keystore "$KEYSTORE" -storepass netproxy -keypass netproxy \
+            -alias netproxy -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=NetProxy IP Page Build, O=Custom, C=CN"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
+            --ks "$KEYSTORE" --ks-key-alias netproxy \
+            --ks-pass pass:netproxy --key-pass pass:netproxy \
+            --v4-signing-enabled false \
+            --out "$SIGNED_APK" "$UNSIGNED_APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$SIGNED_APK" > /dev/null
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$SIGNED_APK" > /dev/null
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp "$SIGNED_APK" "$GITHUB_WORKSPACE/out/NetProxy.apk"
+          cp netproxyd/android-platform/build/dex/classes.dex "$GITHUB_WORKSPACE/out/classes.dex"
+          ls -la "$GITHUB_WORKSPACE/out"
+
+      - name: 上传 APK 与 dex
+        uses: actions/upload-artifact@v7
+        with:
+          name: manager-binaries
+          path: out/*
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  netproxyd:
+    name: 构建 Go 守护进程（android/arm64）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 拉取源码
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 配置 Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: src/netproxyd/go.mod
+          cache: false
+
+      - name: 配置 Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: 确认 NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK_VERSION=30.0.16248370
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" --channel=1
+          fi
+          echo "NDK=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: 编译并跑 Go 测试
+        shell: bash
+        working-directory: src/netproxyd
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          go vet ./...
+          go test ./...
+          CC="$(node "$GITHUB_WORKSPACE/.github/scripts/android-cc.mjs")"
+          GOTOOLCHAIN="go$(awk '/^go / { sub(/\r$/, "", $2); print $2; exit }' go.mod)" \
+            CC="$CC" CGO_ENABLED=1 GOOS=android GOARCH=arm64 \
+            go build -trimpath -buildvcs=false -pgo=auto \
+            -ldflags="-s -w -buildid= -X main.version=v$(cat "$GITHUB_WORKSPACE/VERSION") -X main.build=$(git rev-list --count HEAD)" \
+            -o "$GITHUB_WORKSPACE/out/netproxyd" ./cmd/netproxyd
+          ls -la "$GITHUB_WORKSPACE/out"
+
+      - name: 上传 netproxyd
+        uses: actions/upload-artifact@v7
+        with:
+          name: netproxyd-android
+          path: out/netproxyd
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  package:
+    name: 打包成 Magisk 模块 ZIP
+    needs: [android, netproxyd]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 拉取源码
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 下载 APK 与 dex
+        uses: actions/download-artifact@v8
+        with:
+          name: manager-binaries
+          path: artifacts
+
+      - name: 下载 netproxyd
+        uses: actions/download-artifact@v8
+        with:
+          name: netproxyd-android
+          path: artifacts
+
+      # 以官方 v9.2.7 模块包为基底，只替换我们改过的 3 个文件：
+      # bin/sing-box、webroot、defaults 一律沿用上游已验证的产物。
+      # 注意：官方 zip 用 XZ 压缩（method 95），Python zipfile 读不了，必须用 7z。
+      - name: 下载官方 v9.2.7 模块包作为基底
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o official.zip \
+            "https://github.com/NetProxy-Project/NetProxy/releases/download/v9.2.7/NetProxy_v9.2.7_1353_android_arm64.zip"
+          ls -la official.zip
+          mkdir -p base
+          7z x -y -obase official.zip > /dev/null
+          echo "--- 解出的关键文件:"
+          for f in bin/sing-box bin/netproxyd NetProxy.apk bin/android-platform.dex module.prop customize.sh webroot/index.html; do
+            if [ -s "base/$f" ]; then echo "OK  $f"; else echo "MISSING $f"; exit 1; fi
+          done
+
+      - name: 替换 3 个文件并按上游同样参数重新打包
+        shell: bash
+        env:
+          VERSION: v9.2.7
+        run: |
+          set -euo pipefail
+          COUNT="$(git rev-list --count HEAD)"
+          MODULE_NAME="NetProxy_${VERSION}-ip_${COUNT}_android_arm64.zip"
+          echo "MODULE_NAME=$MODULE_NAME" >> "$GITHUB_ENV"
+          install -m 0644 artifacts/NetProxy.apk base/NetProxy.apk
+          install -m 0644 artifacts/classes.dex base/bin/android-platform.dex
+          install -m 0755 artifacts/netproxyd base/bin/netproxyd
+          sed -i "s/^version=.*/version=${VERSION}-ip/;s/^versionCode=.*/versionCode=$COUNT/" base/module.prop
+          cat base/module.prop
+          # 与上游 package-module.sh / complete-module.sh 完全一致的打包方式：
+          #   XZ 9 压 bin/ 与 webroot，NetProxy.apk 与 module.prop 用 store（mx=0）
+          cd base
+          7z a -tzip -mm=XZ:d=64m -mx=9 "$GITHUB_WORKSPACE/$MODULE_NAME" . -x!'NetProxy.apk' -x!'module.prop'
+          7z a -tzip -mx=0 "$GITHUB_WORKSPACE/$MODULE_NAME" module.prop
+          7z a -tzip -mx=0 "$GITHUB_WORKSPACE/$MODULE_NAME" NetProxy.apk
+          7z t "$GITHUB_WORKSPACE/$MODULE_NAME"
+          ls -la "$GITHUB_WORKSPACE/$MODULE_NAME"
+
+      - name: 上传模块 ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          name: module-package
+          path: NetProxy_*_android_arm64.zip
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true

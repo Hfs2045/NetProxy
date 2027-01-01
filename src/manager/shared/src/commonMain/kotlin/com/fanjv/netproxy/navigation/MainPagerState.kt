@@ -2,6 +2,7 @@ package com.fanjv.netproxy.navigation
 
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ConnectionSpeed
+import top.yukonga.miuix.kmp.icon.symbol.IpAddress
 import top.yukonga.miuix.kmp.icon.symbol.GlobalVpn
 import top.yukonga.miuix.kmp.icon.symbol.CloudCloudDrive
 import top.yukonga.miuix.kmp.icon.symbol.Settings
@@ -127,5 +128,6 @@ enum class AppDestination(
     Dashboard(Res.string.dashboard, MiuixIcons.Symbol.ConnectionSpeed.toImageVector()),
     Nodes(Res.string.proxies, MiuixIcons.Symbol.GlobalVpn.toImageVector()),
     Subscriptions(Res.string.resources, MiuixIcons.Symbol.CloudCloudDrive.toImageVector()),
+    IP(Res.string.ip_info, MiuixIcons.Symbol.IpAddress.toImageVector()),
     Settings(Res.string.settings, MiuixIcons.Symbol.Settings.toImageVector()),
 }

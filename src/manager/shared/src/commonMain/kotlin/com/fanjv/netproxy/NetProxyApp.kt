@@ -52,6 +52,7 @@ import com.fanjv.netproxy.core.ui.theme.NetProxyTheme
 import com.fanjv.netproxy.core.ui.theme.rememberNewYear
 import com.fanjv.netproxy.feature.about.presentation.AboutScreenActions
 import com.fanjv.netproxy.feature.about.presentation.AboutScreenMiuix
+import com.fanjv.netproxy.feature.ip.presentation.IpScreen
 import com.fanjv.netproxy.feature.apps.presentation.AppsScreen
 import com.fanjv.netproxy.feature.catalog.presentation.nodes.CatalogNodesViewModel
 import com.fanjv.netproxy.feature.catalog.presentation.nodes.edit.SingBoxNodeEditScreen
@@ -371,6 +372,7 @@ private fun ManagerHome(
             AppDestination.Subscriptions -> SubscriptionsScreen(
                 padding, active, nodes, viewModel { models.subscriptions() }, filePicker(nodes),
             )
+            AppDestination.IP -> IpScreen(padding, active, viewModel { models.ip() })
             AppDestination.Settings -> SettingsScreen(padding)
         }
     }

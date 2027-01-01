@@ -12,7 +12,7 @@ class MainDestinationsTest {
         for (available in listOf(true, false, true)) {
             val destinations = mainDestinations(available)
             assertEquals(AppDestination.Settings, AppDestination.Settings.availableIn(destinations))
-            assertEquals(if (available) 3 else 1, destinations.indexOf(AppDestination.Settings))
+            assertEquals(if (available) 4 else 1, destinations.indexOf(AppDestination.Settings))
         }
         for (destination in listOf(AppDestination.Nodes, AppDestination.Subscriptions)) {
             assertEquals(AppDestination.Dashboard, destination.availableIn(mainDestinations(false)))
