@@ -42,6 +42,7 @@ fun PolicyNodeCard(
     title: String,
     protocol: String,
     latency: String? = null,
+    speed: String? = null,
     selected: Boolean,
     enabled: Boolean,
     itemSize: Int,
@@ -138,6 +139,16 @@ fun PolicyNodeCard(
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
+                if (speed != null) {
+                    Text(
+                        text = speed,
+                        modifier = Modifier.padding(start = 8.dp),
+                        color = speedColor(speed),
+                        style = valueStyle.copy(fontWeight = FontWeight.Medium),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 if (latency == "testing...") {
                     val label = stringResource(Res.string.latency_testing)
                     CircularProgressIndicator(
@@ -164,6 +175,19 @@ fun PolicyNodeCard(
 private fun latencyLabel(value: String): String = when (value) {
     "failed" -> stringResource(Res.string.latency_failed)
     else -> "$value ms"
+}
+
+@Composable
+private fun speedColor(value: String): Color = when {
+    value.contains("Mbps") -> {
+        val mbps = value.removeSuffix(" Mbps").toDoubleOrNull() ?: 0.0
+        when {
+            mbps >= 50 -> Color(0xFF32A852)
+            mbps >= 10 -> Color(0xFFE39A20)
+            else -> if (MiuixTheme.isDynamicColor) colorScheme.error else Color(0xFFF05252)
+        }
+    }
+    else -> colorScheme.onSurfaceVariantActions
 }
 
 @Composable

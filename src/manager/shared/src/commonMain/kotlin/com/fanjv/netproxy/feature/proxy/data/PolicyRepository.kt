@@ -38,6 +38,14 @@ data class PolicyGroup(
 )
 
 @Serializable
+data class SpeedResult(
+    val mbps: Double = 0.0,
+    val bytes: Long = 0,
+    @SerialName("duration_ms") val durationMs: Long = 0,
+    val error: String = "",
+)
+
+@Serializable
 data class PolicyMember(
     val tag: String,
     val type: String,
@@ -177,4 +185,12 @@ class PolicyRepository(
             put("group_tag", group)
         }, mutation = false)
     }
+
+    /** 对单个节点测带宽（Mbps）。后端串行：临时切节点 → 下载 → 切回原节点。 */
+    suspend fun speedTest(identity: Long, group: String, member: String): SpeedResult =
+        client.postTyped("/egress/speedtest", buildJsonObject {
+            put("core_started_at_millis", identity)
+            put("group_tag", group)
+            put("member_tag", member)
+        })
 }

@@ -101,6 +101,10 @@
     <string name="latency_testing">测试中…</string>
     <string name="latency_failed">失败</string>
     <string name="node_test_current_group">测试本组延迟</string>
+
+    <string name="node_test_current_group_speed">测试本组速度</string>
+
+    <string name="speed_testing">正在测速（Mbps）</string>
     <string name="node_display_settings">显示设置</string>
     <string name="node_layout_style">布局样式</string>
     <string name="node_layout_tabs">分组标签页</string>

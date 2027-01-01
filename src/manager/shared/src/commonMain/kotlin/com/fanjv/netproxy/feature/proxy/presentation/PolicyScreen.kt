@@ -126,6 +126,11 @@ fun PolicyScreen(
                                     onClick = { current?.let { viewModel.delay(it.tag) } },
                                 ),
                                 DropdownItem(
+                                    text = stringResource(Res.string.node_test_current_group_speed),
+                                    enabled = state.canSpeedTest(current),
+                                    onClick = { current?.let { viewModel.speedGroup(it.tag) } },
+                                ),
+                                DropdownItem(
                                     text = stringResource(Res.string.node_display_settings),
                                     onClick = { showDisplay = true },
                                 ),
@@ -247,6 +252,7 @@ fun PolicyScreen(
                                 title = member.displayName,
                                 protocol = member.type.uppercase(),
                                 latency = state.latency(member),
+                                speed = state.speedLabel(member),
                                 selected = state.selectedMember(group) == member.tag,
                                 enabled = state.canSelect(group, member),
                                 itemSize = cardSize,

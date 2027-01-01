@@ -55,6 +55,10 @@ data class PolicyState(
     val noticeIsError: Boolean = false,
     val testing: Set<String> = emptySet(),
     val tested: Set<String> = emptySet(),
+    /** 节点带宽测速结果，key 是 member.tag，value 是显示文本（如 "85.3 Mbps"）。 */
+    val speeds: Map<String, String> = emptyMap(),
+    /** 正在测带宽的节点标签。 */
+    val speedTesting: Set<String> = emptySet(),
 ) {
     val loading: Boolean get() = data.configured == null && !stale
     val live: Boolean get() = !stale && data.runtimeConfirmed && snapshot?.live == true
@@ -67,6 +71,16 @@ data class PolicyState(
         member.tag in tested -> "failed"
         else -> null
     }
+
+    /** 卡片右侧显示的测速文本。 */
+    fun speedLabel(member: PolicyMember): String? = when {
+        !live || !member.runtimeAvailable || member.type in policyGroupTypes || member.type == "block" -> null
+        member.tag in speedTesting -> "测速中…"
+        else -> speeds[member.tag]
+    }
+
+    fun canSpeedTest(group: PolicyGroup?): Boolean = live && !operating && speedTesting.isEmpty() &&
+        group != null && group.items.any { it.runtimeAvailable && it.type !in policyGroupTypes && it.type != "block" }
 
     fun canTest(group: PolicyGroup?): Boolean = live && !operating && group != null && group.tag !in testing &&
         group.items.any { it.runtimeAvailable } &&
@@ -293,6 +307,44 @@ class PolicyViewModel(
         requested[group] = DelayTest(targets, job)
         mutable.update { it.copy(testing = activeTests(), notice = UiText.Empty) }
         job.start()
+    }
+
+    /** 对该策略组下所有节点逐个测带宽（串行，一个一个跑）。 */
+    fun speedGroup(group: String) {
+        val current = mutable.value
+        if (!visible || current.operating || current.speedTesting.isNotEmpty()) return
+        val runtime = current.data.runtime ?: return
+        if (!runtime.live) return
+        val target = runtime.groups.firstOrNull { it.tag == group } ?: return
+        val members = target.items
+            .filter { it.type !in policyGroupTypes && it.type != "block" }
+            .map { it.tag }
+        if (members.isEmpty()) return
+        mutable.update { it.copy(notice = UiText.Empty) }
+        viewModelScope.launch {
+            for (member in members) {
+                if (!visible) break
+                mutable.update { it.copy(speedTesting = setOf(member)) }
+                try {
+                    val result = repository.speedTest(runtime.coreIdentity, group, member)
+                    ensureActive()
+                    val text = when {
+                        result.error.isNotEmpty() -> result.error
+                        result.mbps > 0 -> "${result.mbps} Mbps"
+                        else -> "测速失败"
+                    }
+                    mutable.update { it.copy(speeds = it.speeds + (member to text)) }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    ensureActive()
+                    mutable.update { it.copy(speeds = it.speeds + (member to "测速失败")) }
+                } finally {
+                    mutable.update { it.copy(speedTesting = it.speedTesting - member) }
+                }
+            }
+            mutable.update { it.copy(speedTesting = emptySet()) }
+        }
     }
 
     fun deleteGroup(tag: String, type: String) {

@@ -93,6 +93,10 @@
     <string name="latency_testing">A testar…</string>
     <string name="latency_failed">Falha</string>
     <string name="node_test_current_group">Testar latência do grupo</string>
+
+    <string name="node_test_current_group_speed">Testar velocidade do grupo</string>
+
+    <string name="speed_testing">Teste de velocidade (Mbps) em curso</string>
     <string name="node_display_settings">Definições de apresentação</string>
     <string name="node_layout_style">Disposição</string>
     <string name="node_layout_tabs">Separadores de grupo</string>
